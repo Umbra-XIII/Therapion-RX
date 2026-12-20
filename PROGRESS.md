@@ -1,6 +1,10 @@
 # Therapion prototype — change batch (started 2026-06-13)
 
-## >>> RESUME / NEXT STEP (updated 2026-12-20)  —  ▶▶ ANAS CONTINUES FROM THE ZIP COPY in his own private repo, intended address `Umbra-XIII/Therapion-RX`. The founder's ownership transfer (`HANDOFF.md` §3) is still POSTPONED; keep the name `Umbra-XIII/Therapion` free for it. Still open: migration 0016 not applied (founder/owner action), password rotation unconfirmed, Academy screens not checked. Next migration = 0017. Next feature = whatever Anas authorizes (candidates in HANDOFF §10) ◀◀
+## >>> RESUME / NEXT STEP (updated 2026-12-20)  —  ▶▶ ANAS CONTINUES FROM THE ZIP COPY in his own private repo, intended address `Umbra-XIII/Therapion-RX`. Anas is now the sole owner and decision-maker (2026-12-20). The account transfers in `HANDOFF.md` §3 (Supabase project, Owner login, original repo) are still to be done; keep the name `Umbra-XIII/Therapion` free for it. Still open: migration 0016 not applied (founder/owner action), password rotation unconfirmed, Academy screens not checked. Next migration = 0017. Next feature = whatever Anas authorizes (candidates in HANDOFF §10) ◀◀
+- **Ownership updated (2026-12-20, Claude Opus 5.5):** Anas stated that, as agreed with the earlier
+  founder, Therapion now belongs fully to Anas. Current-facing docs (README, AGENTS.md, DPIA sign-off line,
+  a note on HANDOFF.md) now name him as owner. Dated log entries and the handover record are
+  unchanged. No app code or database changes.
 - **Continued from the handoff ZIP (2026-12-20, Claude Opus 5.5):** Anas Nweiran (`Umbra-XIII`)
   continues from the 2026-12-19 ZIP copy on his own PC. Verified there: lint 0, build green, dev
   server on :5180, landing + both sign-in pages render with 0 console errors, Supabase auth healthy,

@@ -4,6 +4,9 @@
 **Prepared by:** Claude Opus 5.5 from the repository, its documents, and the project's working notes.
 Every status line marked **(verified 2026-12-19)** was checked live on the day this was written.
 
+> **Update 2026-12-20:** Anas Nweiran is now the sole owner of Therapion. This document is kept as
+> the handover record of 2026-12-19. The account transfers in §3 are still to be done.
+
 > **How to use this document.** Read §1–§4 on day one. They cover what the product is, where it
 > stands, what access you need, and your first-week checklist. Use the rest as a reference:
 > §15 lists the native handoff files, §16 every connector, service and tool used, §17 the work

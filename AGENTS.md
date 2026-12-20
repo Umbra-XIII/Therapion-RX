@@ -5,16 +5,12 @@ repo — Claude (Opus 4.8 etc.), OpenAI Codex, or any other. These rules are the
 law regardless of which model you are. This file travels with the code; a machine-local
 copy also lives in the Claude assistant's persistent memory. If they ever disagree, the
 newer one wins — keep both updated. Project status always lives in `PROGRESS.md` (the
-RESUME pointer at the top). **Since 2026-12-19 the founder has handed the project to a
-co-worker:** `HANDOFF.md` is the human handoff (status, access, features, decisions, plans,
-connectors, open items); this file stays the agents' rulebook. **It is a FULL takeover by Anas
-Nweiran** (GitHub `Umbra-XIII`; already the app's Pharmacist account, promoted to Owner): once
-`HANDOFF.md` §3 is done (repo transferred to `Umbra-XIII/Therapion`, Supabase project moved to his
-organization, his staff row promoted to owner, founder's staff row deactivated), Anas is the
-project owner and sole decision-maker. **Transfer POSTPONED (2026-12-19):** until §3 is done,
-the founder is still the owner and decision-maker; Anas works from a ZIP copy. Wherever this
-file says "founder", read "the current project owner". §8 describes the founder's working
-style — confirm the new owner's preferences instead of assuming them.
+RESUME pointer at the top). **Owner: Anas Nweiran**
+(GitHub `Umbra-XIII`), sole owner and decision-maker since 2026-12-20. Wherever this file says
+"founder" about a decision or an action, read "the owner, Anas". §8 describes the earlier
+founder's working style: confirm Anas's preferences instead of assuming them. `HANDOFF.md` is the
+2026-12-19 handover record. Still under the earlier founder's accounts until `HANDOFF.md` §3 is
+carried out: the live Supabase project, the app's Owner login, and the original GitHub repo.
 
 ## 0) Prime directives (never violate)
 
@@ -40,7 +36,7 @@ style — confirm the new owner's preferences instead of assuming them.
 Therapion = pharmacy management app (Therapion RX: POS w/ Rx-AI safety, Drug Intelligence,
 Patients & CRM w/ GDPR, Inventory/Warehouse, Sales, Payroll, Roles, Audit, Sourcing) + an
 AI Academy (Case Generator, Exam Engine, Encyclopedia, My Cases). First market Jordan/MENA.
-Founder is a pharmacist-entrepreneur (Muataz Obaidi) — ambitious, non-engineer, gives
+The owner, Anas Nweiran, is a pharmacist and a non-engineer who builds with AI tools; gives
 features **wave by wave, one at a time**. Goal: best pharmacy Rx system + best case
 generator in the world. Direct competitor: **Aumet "Pulse"** (aumet.com, Jordan) — pharmacy
 OS + marketplace with pharmacy-to-pharmacy surplus resale + AI purchasing; use it as the

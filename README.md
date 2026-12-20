@@ -5,6 +5,8 @@ academy (**Therapion AI Academy**). First market: Jordan / MENA.
 **Status:** React web app on a live Supabase backend (Frankfurt); not yet deployed publicly;
 no real patient data. Feature work continues wave by wave; real AI is the last phase.
 
+**Owner:** Anas Nweiran ([@Umbra-XIII](https://github.com/Umbra-XIII)).
+
 ---
 
 ## ▶ START HERE
@@ -22,8 +24,8 @@ no real patient data. Feature work continues wave by wave; real AI is the last p
 ## How to run it
 
 ```bash
-git clone https://github.com/realvlt2000-code/Therapion.git
-cd Therapion
+git clone https://github.com/Umbra-XIII/Therapion-RX.git
+cd Therapion-RX
 npm install --prefix app
 # copy app/.env.example → app/.env and fill in the Supabase URL + publishable key
 npm run dev --prefix app      # → http://localhost:5173
@@ -74,7 +76,7 @@ still needs internet to log in).
 ## Roadmap status
 
 Phases 0–3 ✅ done (Git, React app, Supabase backend, live data wiring). Remaining, in the
-founder's chosen order: **feature waves (now)** → real operating data → production hardening →
+owner's chosen order: **feature waves (now)** → real operating data → production hardening →
 deploy → **real AI (last)**. Details in [`HANDOFF.md`](HANDOFF.md) §10.
 
 *Not for real patient data yet — the hardening step must be completed first.*

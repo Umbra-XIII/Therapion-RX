@@ -236,7 +236,7 @@ Collected directly from the patient by the pharmacist at point of sale (incl. a 
 
 | Role | Name | Signature | Date |
 |------|------|-----------|------|
-| Project Owner / Controller | Founder, Therapion *(enter legal name)* | _________________ | 2026-06-19 |
+| Project Owner / Controller | Anas Nweiran, owner of Therapion *(confirm legal name)* | _________________ | 2026-06-19 |
 | Data Protection Officer | *To be appointed before production* | — | — |
 | Controller Representative | Therapion (MedTech company) | _________________ | 2026-06-19 |
 
