@@ -1,0 +1,28 @@
+# ── Therapion .gitignore ──
+# Files listed here are NOT tracked by Git. Git itself keeps full history,
+# so you don't need manual backup copies in the repo.
+
+# Local working backups (Git history replaces these)
+Therapion.html.bak
+Therapion.html.bak2
+Therapion.html.bak3
+Therapion.html.bak4
+
+# Secrets — NEVER commit these (matters a lot from Phase 4 onward)
+.env
+.env.*
+*.key
+*.pem
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code local-only settings
+.claude/settings.local.json
+
+# Node / build output (for Phase 1+ when you add a real project)
+node_modules/
+dist/
+build/
