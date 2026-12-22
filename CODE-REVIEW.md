@@ -13,8 +13,8 @@ the entire P1–P4 backlog below. `npm run build` green, **eslint: 0 problems** 
 **Update 2026-12-19:** `0013_complete_sale.sql` was applied (plus the 0014 hotfix) and the
 atomic dispense is verified live, so nothing from this review is open in code. The one
 standing item is a founder action: rotate the weak/shared passwords (owner password was shared
-in chat; academy test accounts use a weak shared password) — see `SECURITY-REVIEW.md` and
-`HANDOFF.md` §9.
+in chat; academy test accounts use a weak shared password) — see
+the owner's private handover notes (kept outside the repo).
 
 ## What was found → what was done
 

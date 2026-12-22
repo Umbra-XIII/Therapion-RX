@@ -1,6 +1,10 @@
 # Therapion prototype — change batch (started 2026-06-13)
 
-## >>> RESUME / NEXT STEP (updated 2026-12-20)  —  ▶▶ ANAS CONTINUES FROM THE ZIP COPY in his own private repo, intended address `Umbra-XIII/Therapion-RX`. Anas is now the sole owner and decision-maker (2026-12-20). The account transfers in `HANDOFF.md` §3 (Supabase project, Owner login, original repo) are still to be done; keep the name `Umbra-XIII/Therapion` free for it. Still open: migration 0016 not applied (founder/owner action), password rotation unconfirmed, Academy screens not checked. Next migration = 0017. Next feature = whatever Anas authorizes (candidates in HANDOFF §10) ◀◀
+## >>> RESUME / NEXT STEP (updated 2026-12-20)  —  ▶▶ ANAS CONTINUES FROM THE ZIP COPY in his own private repo, intended address `Umbra-XIII/Therapion-RX`. Anas is now the sole owner and decision-maker (2026-12-20). The account transfers in the owner's private handover notes (kept outside the repo) (Supabase project, Owner login, original repo) are still to be done; keep the name `Umbra-XIII/Therapion` free for it. Still open: migration 0016 not applied (founder/owner action), password rotation unconfirmed, Academy screens not checked. Next migration = 0017. Next feature = whatever Anas authorizes (candidates in HANDOFF §10) ◀◀
+- **Handover notes moved out of the repo (2026-12-23, Claude Opus 5.5):** at the owner's request,
+  `HANDOFF.md`, `Therapion-Handoff.md`, `Therapion-Handoff.docx` and `SECURITY-REVIEW.md` were moved to
+  a private folder on the owner's PC; links in current docs now point to the private notes. Older
+  log entries still mention these files. They remain in this repo's earlier commits.
 - **Ownership updated (2026-12-20, Claude Opus 5.5):** Anas stated that, as agreed with the earlier
   founder, Therapion now belongs fully to Anas. Current-facing docs (README, AGENTS.md, DPIA sign-off line,
   a note on HANDOFF.md) now name him as owner. Dated log entries and the handover record are

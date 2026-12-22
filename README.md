@@ -13,7 +13,6 @@ no real patient data. Feature work continues wave by wave; real AI is the last p
 
 | If you are… | Read |
 |---|---|
-| **New to the project / taking it over** | [`HANDOFF.md`](HANDOFF.md) — everything: status, access, architecture, features, decisions, plans, open items |
 | **Resuming work** | the RESUME block at the top of [`PROGRESS.md`](PROGRESS.md) (dated log of every change) |
 | **An AI coding agent** (Claude, Codex, …) | [`AGENTS.md`](AGENTS.md) — the rules for working on this repo |
 
@@ -63,10 +62,9 @@ still needs internet to log in).
 |------|------|
 | `app/` | the React app (Vite 8 + React 19) |
 | `supabase/` | database migrations (schema + RLS + server functions), seeds, setup guide |
-| `HANDOFF.md` | full project handoff |
 | `PROGRESS.md` | dated change log + live RESUME pointer |
 | `AGENTS.md` | rules for AI coding agents |
-| `CODE-REVIEW.md` / `SECURITY-REVIEW.md` | review findings (all code items resolved) |
+| `CODE-REVIEW.md` | code review findings (all code items resolved) |
 | `Therapion-Architecture-Roadmap.md` | original production roadmap (re-ordered — see HANDOFF §10) |
 | `compliance/` | DPIA + plain-language compliance notes |
 | `Therapion-app.html` | generated single-file export of the current app |
@@ -77,6 +75,6 @@ still needs internet to log in).
 
 Phases 0–3 ✅ done (Git, React app, Supabase backend, live data wiring). Remaining, in the
 owner's chosen order: **feature waves (now)** → real operating data → production hardening →
-deploy → **real AI (last)**. Details in [`HANDOFF.md`](HANDOFF.md) §10.
+deploy → **real AI (last)**. Details are in the owner's private handover notes (kept outside the repo).
 
 *Not for real patient data yet — the hardening step must be completed first.*

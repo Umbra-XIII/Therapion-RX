@@ -8,9 +8,9 @@ newer one wins — keep both updated. Project status always lives in `PROGRESS.m
 RESUME pointer at the top). **Owner: Anas Nweiran**
 (GitHub `Umbra-XIII`), sole owner and decision-maker since 2026-12-20. Wherever this file says
 "founder" about a decision or an action, read "the owner, Anas". §8 describes the earlier
-founder's working style: confirm Anas's preferences instead of assuming them. `HANDOFF.md` is the
-2026-12-19 handover record. Still under the earlier founder's accounts until `HANDOFF.md` §3 is
-carried out: the live Supabase project, the app's Owner login, and the original GitHub repo.
+founder's working style: confirm Anas's preferences instead of assuming them. The 2026-12-19 handover
+notes are kept privately by the owner, outside the repo. Still under the earlier founder's
+accounts until the transfer steps in those notes are carried out: the live Supabase project, the app's Owner login, and the original GitHub repo.
 
 ## 0) Prime directives (never violate)
 
@@ -48,7 +48,7 @@ reference when speccing the Marketplace/Sourcing waves.
   still pending**. `app/.env` (gitignored) holds URL + anon key.
 - Repo is PRIVATE — keep it that way until launch.
 - Docs in repo root: `PROGRESS.md` (the log + RESUME pointer), `CODE-REVIEW.md`,
-  `SECURITY-REVIEW.md`, `Therapion-Architecture-Roadmap.md`, `compliance/Therapion-DPIA.md`.
+  `Therapion-Architecture-Roadmap.md`, `compliance/Therapion-DPIA.md`.
 - Root `Therapion.html` = the OLD pre-React prototype (reference only — NEVER write onto it).
   `Therapion-app.html` = the generated single-file export of the live app (regenerate it).
 
@@ -165,8 +165,8 @@ the tenant-root `pharmacies` row. Until the founder applies 0016, the UI clearly
 as device drafts and offers a discard/restart control; after application it saves pharmacy-wide.
 The authenticated owner flow, validation, reload persistence, compact layout, lint and build
 were verified. **Do not reimplement Settings.** **0016 is still NOT applied on the live DB
-(verified 2026-12-19: `pharmacies.branch_name` does not exist).** The owner (founder or the
-co-worker taking over — see `HANDOFF.md`) explicitly authorizes the next item, likely Ph
+(verified 2026-12-19: `pharmacies.branch_name` does not exist).** The owner (Anas)
+explicitly authorizes the next item, likely Ph
 Business, Ph Mall/Marketplace specifics, or PR/PO flows.
 Ask for the specific list; build one thing at a time; keep
 "details later" items as honest stubs. For Marketplace/Sourcing waves, surface the Aumet
@@ -264,7 +264,7 @@ The repo is the single source of truth; these rules keep you from trampling each
 - **PROGRESS.md is the shared logbook.** Every session — whichever model — adds its dated
   entry and moves the RESUME pointer. Name your model in the entry so the trail shows who
   did what. If you change how something works, update the relevant doc (this file,
-  CODE-REVIEW.md, SECURITY-REVIEW.md) in the same commit.
+  CODE-REVIEW.md) in the same commit.
 - **One task, one agent.** If PROGRESS.md's RESUME pointer says another agent is mid-task
   on X, don't also do X — pick up only what the founder explicitly hands you.
 - **Same bar for everyone:** eslint 0, build green, verified-in-browser (or say

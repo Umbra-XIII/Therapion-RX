@@ -2,7 +2,7 @@
 
 > **Status (2026-12-19):** Phases 0–3 are done. The founder re-ordered the rest:
 > feature waves → real operating data → hardening (Phase 5) → deploy (Phase 6) → **AI proxy
-> (Phase 4) last**. See [`HANDOFF.md`](HANDOFF.md) §10.
+> (Phase 4) last**. Details are in the owner's private handover notes (kept outside the repo).
 
 > How to turn the single-file prototype into a real, secure, global-ready product.
 > Written for a founder who is still learning to code. Read once top-to-bottom, then use it as a

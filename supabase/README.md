@@ -3,7 +3,7 @@
 > **Status (2026-12-19):** live project "Therapion RX 2" (ref `zhccqkkruseswjqsabdb`,
 > Frankfurt). Migrations **0001–0015 are applied**; **0016 (Settings) is not applied yet**;
 > the next new migration is 0017. Sections below that say "not yet applied" or "0001 → 0010"
-> date from June 2026. Current status and handover steps: [`../HANDOFF.md`](../HANDOFF.md).
+> date from June 2026. Current status: `PROGRESS.md`; handover steps: the owner's private handover notes (kept outside the repo).
 
 This folder is the **database + security layer** for Therapion. It turns the
 React app's in-browser demo data into a real, durable, access-controlled
