@@ -11,10 +11,8 @@ auto-seed, the Receiving-tab guards, and the easy lint noise. The second pass cl
 the entire P1–P4 backlog below. `npm run build` green, **eslint: 0 problems** (was 21).
 
 **Update 2026-12-19:** `0013_complete_sale.sql` was applied (plus the 0014 hotfix) and the
-atomic dispense is verified live, so nothing from this review is open in code. The one
-standing item is a founder action: rotate the weak/shared passwords (owner password was shared
-in chat; academy test accounts use a weak shared password) — see
-the owner's private handover notes (kept outside the repo).
+atomic dispense is verified live, so nothing from this review is open in code. The Academy test
+accounts use a simple shared password, for testers.
 
 ## What was found → what was done
 

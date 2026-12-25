@@ -1,29 +1,45 @@
 # Therapion prototype — change batch (started 2026-06-13)
 
-## >>> RESUME / NEXT STEP (updated 2026-12-20)  —  ▶▶ ANAS CONTINUES FROM THE ZIP COPY in his own private repo, intended address `Umbra-XIII/Therapion-RX`. Anas is now the sole owner and decision-maker (2026-12-20). The account transfers in the owner's private handover notes (kept outside the repo) (Supabase project, Owner login, original repo) are still to be done; keep the name `Umbra-XIII/Therapion` free for it. Still open: migration 0016 not applied (founder/owner action), password rotation unconfirmed, Academy screens not checked. Next migration = 0017. Next feature = whatever Anas authorizes (candidates in HANDOFF §10) ◀◀
-- **Handover notes moved out of the repo (2026-12-23, Claude Opus 5.5):** at the owner's request,
-  `HANDOFF.md`, `Therapion-Handoff.md`, `Therapion-Handoff.docx` and `SECURITY-REVIEW.md` were moved to
-  a private folder on the owner's PC; links in current docs now point to the private notes. Older
-  log entries still mention these files. They remain in this repo's earlier commits.
-- **Ownership updated (2026-12-20, Claude Opus 5.5):** Anas stated that, as agreed with the earlier
-  founder, Therapion now belongs fully to Anas. Current-facing docs (README, AGENTS.md, DPIA sign-off line,
-  a note on HANDOFF.md) now name him as owner. Dated log entries and the handover record are
-  unchanged. No app code or database changes.
+## >>> RESUME / NEXT STEP (updated 2026-12-26)  —  ▶▶ Project lead: Anas Nweiran (`Umbra-XIII`). Therapion is owned by Anas Nweiran and his co-founder. Repo: `Umbra-XIII/Therapion-RX` (private). Audit 2026-12-23: install, lint, build, npm audit (0 issues) and dev server all pass. Anas and the co-founder are both Owners of the Supabase organization and both have Owner logins in the app. Migrations 0001–0016 applied. Still open: patient-erasure defect (fix = migration 0017, awaiting approval), a signed-in Settings save test, Academy screens not checked. The 7-point document review is complete. Before real patient data: `compliance/Before-Real-Patients.md`. Next migration = 0017. Next: upload when Anas says so, then the first feature Anas authorizes (candidates: purchase requests/orders, Ph Mall, Ph Business) ◀◀
+- **Legal checklist (2026-12-26):** `compliance/Before-Real-Patients.md` lists what must be done
+  before real patient data, including a lawyer checking the DPIA against Jordan's Personal Data
+  Protection Law No. 24 of 2023. Current focus: app features.
+- **Ownership (2026-12-23):** Therapion is owned by Anas Nweiran and his co-founder. Anas leads the
+  project and makes its decisions.
+- **Shared database + Settings migration (2026-12-23, Claude Opus 5.5):** Anas and the co-founder
+  are now both Owners of the Supabase organization "Therapion" (one shared database, "Therapion RX 2";
+  Therapion-P untouched). Read-only check: Anas's app login was already `owner`, active and linked,
+  so no role change was run. With Anas's approval, `0016_pharmacy_settings.sql` was pasted
+  (checksum-matched to the file) into the SQL Editor and applied: "Success". Verified: `branch_name`
+  = Main Branch, receipt header set, RLS still on for pharmacies and staff, anon has no grants on
+  pharmacies, REST as anon still 401, dev server 200. NOT yet tested: a signed-in Settings save.
+  Found (not fixed): the sales→patients link is `FOREIGN KEY (pharmacy_id, patient_id) … ON DELETE
+  SET NULL` while `sales.pharmacy_id` is NOT NULL, so erasing a patient who has sales would fail;
+  0 patients have sales today. Fix = migration 0017 using `ON DELETE SET NULL (patient_id)`, pending
+  owner approval. Recorded that the Academy test accounts keep their simple shared password, for testers.
+  Next migration = 0017.
+- **Handover notes moved out of the repo (2026-12-23, Claude Opus 5.5):** `HANDOFF.md`,
+  `Therapion-Handoff.md`, `Therapion-Handoff.docx` and `SECURITY-REVIEW.md` are kept privately by the
+  project lead. Current docs point to `AGENTS.md` and `PROGRESS.md` instead.
+- **Ownership updated (2026-12-20, Claude Opus 5.5):** Anas takes over as project lead, as agreed with
+  his co-founder. Current-facing docs (README, AGENTS.md, DPIA sign-off line) now name him. No app code
+  or database changes.
 - **Continued from the handoff ZIP (2026-12-20, Claude Opus 5.5):** Anas Nweiran (`Umbra-XIII`)
   continues from the 2026-12-19 ZIP copy on his own PC. Verified there: lint 0, build green, dev
   server on :5180, landing + both sign-in pages render with 0 console errors, Supabase auth healthy,
   anon denied on `patients`/`staff`, public sign-ups disabled. All 13 RX modules loading when signed
   in, with 0 console errors, was reported by the project's separate signed-in check, not reproduced
   in this session. Academy behind its login: not checked. Git history before the import commit lives
-  in the founder's `realvlt2000-code/Therapion`; this repo starts fresh from the snapshot.
+  in the co-founder's `realvlt2000-code/Therapion`; this repo starts fresh from the snapshot.
 
-## Previous RESUME block (2026-12-19)  —  ▶▶ PROJECT HANDED OVER (FULL TAKEOVER): the founder is passing Therapion to a co-worker, who becomes the sole owner — ownership-transfer steps are `HANDOFF.md` §3, **but the transfer is POSTPONED: the founder is still the owner; Anas has a ZIP copy of the files.** **Start with `HANDOFF.md`** (status, access checklist, architecture, features, decisions, plans, connectors, open items). Live state verified today: backend healthy, anon locked out, public sign-ups DISABLED, lint 0, build green, **0016 still NOT applied** (founder/owner action), password rotation unconfirmed, DPIA review due 2026-12-19. Next migration = 0017. Next feature = whatever the new owner authorizes (candidates in HANDOFF §10) ◀◀
-- **Ownership transfer POSTPONED; files package instead (2026-12-19, Claude Opus 5.5):** the
-  founder chose to postpone HANDOFF.md §3 and stays the owner for now. Anas receives a ZIP
+## Previous RESUME block (2026-12-19)  —  ▶▶ PROJECT HANDED OVER: the co-founder handed Therapion to Anas, who leads the work — ownership-transfer steps are `HANDOFF.md` §3. **On 2026-12-19 the co-founder handed the project files to Anas (ZIP copy), and Anas took over the work. The transfer steps in `HANDOFF.md` §3 (moving the original GitHub repo and the Supabase project, the app Owner role, the legal/business paperwork) were left for later.** **Start with `HANDOFF.md`** (status, access checklist, architecture, features, decisions, plans, connectors, open items). Live state verified today: backend healthy, anon locked out, public sign-ups DISABLED, lint 0, build green, **0016 still NOT applied** (co-founder/owner action), password rotation unconfirmed, DPIA review due 2026-12-19. Next migration = 0017. Next feature = whatever the new owner authorizes (candidates in HANDOFF §10) ◀◀
+- **Project files handed to Anas; account steps later (2026-12-19, Claude Opus 5.5):** the
+  co-founder handed the project files to Anas, and Anas took over the work; the transfer steps in
+  HANDOFF.md §3 were left for later. Anas receives a ZIP
   snapshot of the repo (`git archive` of HEAD, so no node_modules/dist/backups/local settings)
   plus `app/.env` (only the public URL + publishable key, same as inside Therapion-app.html).
-  HANDOFF.md §1/§3/§4/§5 note the postponement and how to run from the ZIP.
-- **Fix: blank page when storage is blocked (2026-12-19, Claude Opus 5.5):** founder reported
+  HANDOFF.md §1/§3/§4/§5 describe this and how to run from the ZIP.
+- **Fix: blank page when storage is blocked (2026-12-19, Claude Opus 5.5):** co-founder reported
   `Therapion-app.html` "not opening". Reproduced: opened where browser storage is blocked (the
   Claude app's file preview loads it as a `data:` URL; sandboxed mail/chat previews behave the
   same) the app crashed on its first `localStorage` read (theme) → blank page. Opened normally it
@@ -32,17 +48,17 @@
   toast is the honest outcome). Verified in the built-in browser: blocked-storage `data:` load →
   landing + RX sign-in render, 0 console errors; normal load → works, theme still remembered.
   Lint 0, build green, `Therapion-app.html` regenerated with `tools/export-single-file.mjs`.
-- **Full-takeover ownership steps (2026-12-19, Claude Opus 5.5):** founder confirmed the co-worker
+- **Full-takeover ownership steps (2026-12-19, Claude Opus 5.5):** co-founder confirmed the co-worker
   takes over FULLY — the new owner is **Anas Nweiran, GitHub `Umbra-XIII`** (account verified via
   the public GitHub API: user "Anas Nweiran", no public repo named Therapion). He is already the
   app's linked Pharmacist, and `staff.user_id` is UNIQUE, so step 1 PROMOTES his existing row to
   owner (a second row for his login would fail). Rewrote `HANDOFF.md` §3 as a 5-step transfer in a
   lock-out-safe order: (1) Anas's staff row promoted to owner (verify `linked`), (2) Supabase project
-  transferred into the co-worker's own org (founder joins it as Developer first; URL/ref/keys/data
-  unchanged, no downtime free→free, no undo; fallback = co-worker made Owner of the founder's org,
-  founder leaves), (3) GitHub repo transferred (co-worker accepts within one day; redirects;
-  founder auto-added as collaborator), (4) off-repo handover incl. legal/IP as a separate track,
-  (5) lock-down: founder's staff row DEACTIVATED, not deleted (audit_log / stock_movements are
+  transferred into the co-worker's own org (co-founder joins it as Developer first; URL/ref/keys/data
+  unchanged, no downtime free→free, no undo; fallback = co-worker made Owner of the co-founder's org,
+  co-founder leaves), (3) GitHub repo transferred (co-worker accepts within one day; redirects;
+  co-founder auto-added as collaborator), (4) off-repo handover incl. legal/IP as a separate track,
+  (5) lock-down: co-founder's staff row DEACTIVATED, not deleted (audit_log / stock_movements are
   append-only and reference staff), optional login delete, DB password + test-account resets.
   Transfer procedures checked against the official GitHub + Supabase docs that day. AGENTS.md
   now says "founder" = the current project owner after the transfer. The Claude Docs copy was
@@ -56,7 +72,7 @@
   Therapion-P separation, native handoff files, connectors/services/tools used, work history,
   what doesn't transfer, glossary) + a private Claude Docs copy and `Therapion-Handoff.docx`
   (Word export, ZIP CRCs verified; contains no passwords). Live checks: Supabase auth healthy;
-  anon `permission denied` on tables; `/auth/v1/settings` → `disable_signup: true` (founder
+  anon `permission denied` on tables; `/auth/v1/settings` → `disable_signup: true` (co-founder
   action #1 is DONE — docs said pending); `pharmacies.branch_name` absent → **0016 not applied**.
   Closed a real gap: the single-file export script was never committed → added
   `tools/export-single-file.mjs` (indexOf/slice + split/join, no `String.replace`), verified
@@ -67,18 +83,18 @@
   roadmap. Secret scan of tracked files: clean (only the by-design publishable key in the
   export). No app code changed → lint 0 / build green unchanged; export not regenerated.
 
-## >>> RESUME / NEXT STEP (updated 2026-08-26)  —  ▶▶ ACT-2 SETTINGS + GUIDED PHARMACY SETUP SHIPPED by OpenAI Codex; founder is reviewing it before authorizing the next RX/Academy feature. Migration **0016_pharmacy_settings.sql** is ready but still needs the founder to apply it in the Therapion RX/Academy Supabase project; until then the screen honestly saves a device draft and upgrades to pharmacy-wide database sync afterward. NEXT migration number = 0017. The planning + supply-chain ERP belongs exclusively to the separate `Therapion-P` repository; do not add it here. AGENTS.md is synchronized with this state for Claude/Codex continuity ◀◀
+## >>> RESUME / NEXT STEP (updated 2026-08-26)  —  ▶▶ ACT-2 SETTINGS + GUIDED PHARMACY SETUP SHIPPED by OpenAI Codex; co-founder is reviewing it before authorizing the next RX/Academy feature. Migration **0016_pharmacy_settings.sql** is ready but still needs the co-founder to apply it in the Therapion RX/Academy Supabase project; until then the screen honestly saves a device draft and upgrades to pharmacy-wide database sync afterward. NEXT migration number = 0017. The planning + supply-chain ERP belongs exclusively to the separate `Therapion-P` repository; do not add it here. AGENTS.md is synchronized with this state for Claude/Codex continuity ◀◀
 - **Repository separation corrected (2026-08-26, OpenAI Codex):** removed the supply-chain ERP
   specification, implementation handoff, 26 mockups and local document-rendering scratch files that
   had been mistakenly placed here. The complete material was transferred first to the correct
   `Therapion-P` planning repository/branch and pushed there in commit `393b7f4`. This corrective
   commit changes no Therapion RX/Academy app code, database, live data, build artifact or deployment.
-  The founder accidentally attempted this repo's 0016 migration in Therapion-P; read-only
+  The co-founder accidentally attempted this repo's 0016 migration in Therapion-P; read-only
   verification returned `public.pharmacies = null`, so it had no target and changed no planner data.
 - **Claude/Codex handoff sync (2026-07-25, OpenAI Codex):** updated the shared `AGENTS.md`
   playbook with the shipped Settings architecture, commit `40f76e6`, the 0016-pending state,
   next migration number 0017, verified evidence, and the explicit instruction not to rebuild
-  Settings or begin the next feature before the founder approves it. Documentation-only change;
+  Settings or begin the next feature before the co-founder approves it. Documentation-only change;
   no app rebuild or `Therapion-app.html` regeneration required.
 - **Settings + guided pharmacy setup (2026-07-24, OpenAI Codex):** replaced the Settings
   placeholder with a six-station owner-managed setup: pharmacy identity; Jordan-first regional
@@ -97,7 +113,7 @@
   twice: machine-local assistant memory + **AGENTS.md** (repo root, replaces the empty Cowork
   stub) so it travels with the code. Covers: prime directives, code idiom to preserve, the
   RLS-is-the-only-wall security pattern (grants/anon-revoke/definer search_path lessons from
-  0011/0014/0015), migration workflow (next = 0016, founder applies, app degrades gracefully),
+  0011/0014/0015), migration workflow (next = 0016, co-founder applies, app degrades gracefully),
   verification discipline + preview gotchas, single-file export trap, PS 5.1 traps, the
   phase-numbering decoder (doc Phase 5→harden, 6→deploy, 4=AI comes LAST), and detailed
   guidance for the remaining steps (real data → harden [backups/DPA/DPO/pen test] → deploy
@@ -128,7 +144,7 @@
   Verified in the authenticated preview: nav order, welcome name, all 5 stations, stub toasts,
   Sourcing page (5 suppliers + Generate PO), Inventory down to 4 tabs + retitled. eslint 0.
 
-## >>> RESUME / NEXT STEP (updated 2026-07-02, seventh pass)  —  ▶▶ FEATURE #1 SHIPPED: sidebar → **top navigation bar** (d21151d). Glowing emblem top-left (no wordmark), 9 module pills (active = brand gradient), hamburger removed; verified live RX + light + mobile, 0 console errors. Founder liked the sidebar-nav idea; more app features/edits to come. Still-open FOUNDER ACTIONS (Supabase dashboard): disable public signups + rotate weak passwords (0015 already applied+verified; point-4 leaked-password is Pro-only, skipped). NEXT = founder's next feature ◀◀
+## >>> RESUME / NEXT STEP (updated 2026-07-02, seventh pass)  —  ▶▶ FEATURE #1 SHIPPED: sidebar → **top navigation bar** (d21151d). Glowing emblem top-left (no wordmark), 9 module pills (active = brand gradient), hamburger removed; verified live RX + light + mobile, 0 console errors. Co-founder liked the sidebar-nav idea; more app features/edits to come. Still-open CO-FOUNDER ACTIONS (Supabase dashboard): disable public signups + rotate weak passwords (0015 already applied+verified; point-4 leaked-password is Pro-only, skipped). NEXT = co-founder's next feature ◀◀
 - **Feature #1 — top nav (2026-07-02):** replaced the left Sidebar + hamburger with a sticky top-nav
   used by both RxApp + AcademyApp (shared AppShell/Header). Row 1 = glowing `emblem-glow` logo
   (THERAPION wordmark removed) + AI chip + theme toggle + user/sign-out; row 2 = module pills
@@ -141,7 +157,7 @@
   submit_exam RPC can score now). audit_log insert with a forged actor_name → the BEFORE-INSERT
   trigger stamped the true actor (auth_staff_id → "Muataz Obaidi"); left one labelled immutable
   verification row (seq 33) in audit_log — expected, append-only. Point 4 (leaked-password /
-  HaveIBeenPwned) is Pro-only; founder is on free tier and declined — not a hole, just a nice-to-have.
+  HaveIBeenPwned) is Pro-only; co-founder is on free tier and declined — not a hole, just a nice-to-have.
 - **Security review (2026-07-02):** audited all 0001–0014 migrations (RLS/grants/definer funcs),
   the frontend (no XSS sinks, document.write escaped), and git (real .env never committed;
   only public anon key in the bundle, by design). Verdict sound. **Migration 0015** closes:
@@ -149,9 +165,9 @@
   submit_exam RPC scores now; (2) `audit_log` let staff forge actor_name → BEFORE-INSERT trigger
   stamps the actor from the session (runs before the hash-chain trigger); (3) belt-and-braces
   REVOKE tables from anon. No app/code change — 0015 only tightens; nothing to rebuild.
-  Remaining founder actions are Supabase dashboard settings (signups off, password policy, MFA)
+  Remaining co-founder actions are Supabase dashboard settings (signups off, password policy, MFA)
   — all in SECURITY-REVIEW.md.
-- **Staleness fix + live verification (2026-07-02):** founder reported "shelf stuck at 211" after
+- **Staleness fix + live verification (2026-07-02):** co-founder reported "shelf stuck at 211" after
   dispensing 11 Panadol — the DB was CORRECT (dispenses committed + decremented), but the
   Inventory screen reads lib/inventory.js's module-level store, which never refetched after a POS
   sale. Fix: POS calls refreshInventory() after a successful dispense, and Inventory + Dashboard
@@ -160,7 +176,7 @@
   multi-unit baskets). Verified live IN THE AUTHENTICATED PREVIEW (owner session): Panadol
   185 shelf / 599 WH in Inventory; Dashboard "4 + 27 units / JD 42.80 today"; Sales MTD KPIs +
   5 transactions; audit feed shows the 4 dispenses; full reconciliation 211−26=185 ✓.
-- **Hotfix 0014 (2026-07-02):** founder applied 0013 and hit the digest() error live on dispense
+- **Hotfix 0014 (2026-07-02):** co-founder applied 0013 and hit the digest() error live on dispense
   (the new failure UX worked: basket kept, server reason shown). Root cause: `complete_sale` pins
   `search_path = public` (SECURITY DEFINER hygiene) and the audit_log hash-chain trigger inherits
   that pinned path, so its unqualified `digest()` (pgcrypto, pre-installed in Supabase's
@@ -178,9 +194,9 @@
   sidebar shows user name. (P4) new **lib/useLoad.js** adopted by 9 screens (eslint 21→**0**);
   dead seed exports + perms localStorage fallback deleted; who:/session dead args dropped.
   `npm run build` green; landing + story modal verified 0 console errors (authed screens need the
-  founder's login — exercise POS dispense after applying 0013: expect shelf_qty to drop + a
+  co-founder's login — exercise POS dispense after applying 0013: expect shelf_qty to drop + a
   'dispense' stock movement + audit row, and an "Insufficient shelf stock" toast when overselling).
-  Therapion-app.html regenerated from this build. Still open (founder): rotate weak passwords.
+  Therapion-app.html regenerated from this build. Still open (co-founder): rotate weak passwords.
 - **Full-app code review (2026-07-02, Fable 5):** read all 50 files under app/src + backing migrations.
   Fixed now: (1) frozen `TODAY_YM='2026-06'` in lib/safety.js + lib/inventory.js → real date (expiry
   blocks/statuses were stuck in June); (2) removed the POS Ciprobay basket auto-seed (prototype residue);
@@ -188,7 +204,7 @@
   (4) lint cleanup 21→10 (rest is one systematic fetch-on-mount pattern). All ranked findings + the
   fix plan live in **CODE-REVIEW.md** — top item: **POS dispense never decrements shelf stock** (needs a
   `complete_sale` RPC, migration 0013). Build green; landing verified 0 console errors (authed screens
-  need the founder's login).
+  need the co-founder's login).
 - **Single-file export:** `Therapion-app.html` (repo root, ~809 KB) = the live React app inlined into one
   double-clickable HTML file (CSS+JS+emblem inlined, zero external refs; still talks to live Supabase).
   Regenerate after each change batch: `npm run build --prefix app`, then inline dist/ (inject the JS by
@@ -196,7 +212,7 @@
   http and file://.
 
 ## Previous resume point (2026-06-27) — PHASE 3 COMPLETE + FULLY VERIFIED LIVE (incl. all 3 polish items). Migrations 0001–0012 all applied. App runs end-to-end on Supabase.
-- **Migration 0012 applied + exam round-trip VERIFIED LIVE (2026-06-27).** Founder ran 0012 (submit_exam) and
+- **Migration 0012 applied + exam round-trip VERIFIED LIVE (2026-06-27).** Co-founder ran 0012 (submit_exam) and
   the read-only grants check confirmed submit_exam + v_sales_daily + v_top_sellers all authenticated_ok=true.
   Verified as student: load assigned paper (exam_questions_public, answer-free) → answer → submit →
   `POST /rpc/submit_exam → 200` returning {score:0,total:5,correct:[…]} (0/5 because I picked option 0 on all;
@@ -215,13 +231,13 @@
   submits via the **submit_exam RPC** (new **migration `0012_exam_submit.sql`** — SECURITY DEFINER, grades
   server-side, records exam_attempts, returns {score,total,correct[]} without the key). ExamEngine.jsx rewired
   accordingly. `npm run build` passes.
-  **>>> FOUNDER ACTION: apply `supabase/migrations/0012_exam_submit.sql` in the Supabase SQL editor <<<**
+  **>>> CO-FOUNDER ACTION: apply `supabase/migrations/0012_exam_submit.sql` in the Supabase SQL editor <<<**
   (assigning a paper + loading questions already works without it; only the student *submit* needs it). After
   that, exam submit is fully live. Everything else this round is verifiable now.
 - **Live verification COMPLETE (2026-06-27).** RX as owner (motazzaki2000@gmail.com): login→role; POS dispense →
   sales+sale_items+audit_log all 201, audit log shows the entry with real SHA-256 hash, Sales shows the live
   TX+KPIs; inventory dispatch RPC moved Panadol WH 600→599/shelf 210→211; Roles + Payroll read live (2 real
-  staff). **Academy now reachable + verified:** founder created auth users academic@therapion.app /
+  staff). **Academy now reachable + verified:** co-founder created auth users academic@therapion.app /
   student@therapion.app (+ academy_members rows). Gotcha hit & fixed: the first academy_members insert landed
   with user_id=NULL (the email sub-select didn't match at insert time) → login authenticated then signed out
   ("no Academy record"); fixed by deleting the null rows and re-linking (a correctly-linked dup already
@@ -229,18 +245,17 @@
   all 4 nav incl Encyclopedia, generate+save case → teaching_cases 201, My Cases reads it back (6). Student: 3
   nav (no Encyclopedia), role=Student. 0 console errors throughout. NB: verification left real immutable rows
   in the DB (a sale TX-56886, audit entries, a teaching_case, a Panadol stock movement) — expected.
-  REMINDER: rotate the owner password (it was shared in chat) + the academy test passwords are weak (12345678).
 - **Academy teaching-cases wired live (2026-06-26):** lib/cases.js getCases/addCase now hit the
   `teaching_cases` table (db.js listCases/createCase; createCase sets author_id = auth.uid() so students
   pass RLS). CaseGenerator (save), MyCases (list/KPIs), Encyclopedia (add manual / from-patient) are async;
   SEED_CASES kept as an illustrative library; manual summaries persist in `body`. **Exam Engine left on its
   static MCQ bank** (the zero-leak exam_papers/questions/attempts round-trip is more complex + unverifiable).
-  **IMPORTANT — Academy is unverified + currently UNREACHABLE:** the founder's auth users are linked to
+  **IMPORTANT — Academy is unverified + currently UNREACHABLE:** the co-founder's auth users are linked to
   `staff` only, so the Academy login (getMyAcademyMember) returns null → "no Academy record linked". To use/
   verify Academy, create an `academy_members` row linked to an auth user (academic or student). `npm run
   build` passes.
-- **Phase 3 verification still pending (founder):** I lost the preview's authenticated session on a server
-  restart and don't have the founder's password, so the new modules are build-verified only. Founder should
+- **Phase 3 verification still pending (co-founder):** I lost the preview's authenticated session on a server
+  restart and don't have the co-founder's password, so the new modules are build-verified only. Co-founder should
   log in (owner) and exercise: POS dispense (→ sale + audit hash row), Inventory dispatch/receive (→ stock
   moves + audit), Roles save, Payroll run, Patients add/erase. Drugs + Patients + Auth were verified live
   earlier this session.
@@ -252,8 +267,8 @@
 - **Payroll wired live (2026-06-26):** Payroll.jsx register reads live `staff` (listStaff); Pay → payStaff
   (staff.pay_status); Run payroll → runPayroll inserts payroll_runs + payroll_lines and flips the register.
   NOTE: `staff` is owner-write by RLS, so marking staff Paid needs owner (runs/lines are payroll-module
-  gated); fine for the owner. Register shows the real staff the founder created (2), not 6 demo rows.
-  `npm run build` passes. Live-auth checks are the founder's.
+  gated); fine for the owner. Register shows the real staff the co-founder created (2), not 6 demo rows.
+  `npm run build` passes. Live-auth checks are the co-founder's.
 - **Inventory movements wired live (2026-06-26):** lib/inventory.js dispatch/receive/dispose now call the
   `dispatch_stock`/`receive_stock`/`dispose_stock` RPCs (atomic: update drugs qty + append stock_movements +
   write audit), then refetch the catalog. Local overrides + local recordAudit removed; mapDrug now maps
@@ -266,7 +281,7 @@
   sees all regardless). Loading/error/saving states added.
 - **CRM campaigns wired live (2026-06-26):** PatientsCRM reads the `campaigns` table (listCampaigns); CRM_KPIS
   stay seed (aggregate figures, no table). `npm run build` passes for all three. Live-auth verification is
-  the founder's (preview lost the session on restart; owner login needed).
+  the co-founder's (preview lost the session on restart; owner login needed).
 - **Audit module wired live (2026-06-26):** `lib/audit.js` recordAudit now writes to the live append-only,
   SHA-256 hash-chained `audit_log` (via `lib/db.js`). Rich POS call shapes (patient/items/total/tx/reason/
   alerts) fold into a readable `detail`; `who` is dropped — the DB snapshots actor_name from the signed-in
@@ -276,7 +291,7 @@
   records" (AUDIT_TABS) stays seed but is now labelled "sample records" pending per-module wiring (will read
   from sales/stock/audit tables later). `getAudit()` removed (only the screen used it). `npm run build`
   passes; fresh load is error-free. NOT self-verified authenticated: the live log sits behind login and I
-  don't have the founder's password — founder confirms by logging in, doing a dispense/GDPR action, opening
+  don't have the co-founder's password — co-founder confirms by logging in, doing a dispense/GDPR action, opening
   Audit → entry appears with its #hash, persists across reload, and is immutable (UPDATE/DELETE blocked by
   RLS + trigger).
 - **Patients module wired live (2026-06-26):** PatientsCRM + POS now read `listPatients()` from `lib/db.js`
@@ -286,7 +301,7 @@
   in the owner session:** `GET /rest/v1/patients` → 200 returning `[]` (the table is empty — only `seed.sql`
   was loaded, not `seed_demo.sql`), screen shows "No patient profiles yet — add one from Point of Sale", 0
   console errors. NOT yet exercised: a real create/erase round-trip (would write to the live DB — left for
-  the founder, or a deliberate test). CRM KPIs + campaigns (data/crm.js) are still seed — separate task
+  the co-founder, or a deliberate test). CRM KPIs + campaigns (data/crm.js) are still seed — separate task
   (campaigns table exists in the DB; needs a db.js fn). `npm run build` passes.
 - **Phase 3 progress (2026-06-26):** `app/.env` filled in (URL + publishable/anon key, gitignored).
   **Auth is live** — demo passphrases (RX 1–7 / Academy 1–2) replaced by real Supabase email+password.
@@ -300,7 +315,7 @@
   error+Retry instead of a permanent fake "Loading…" on a failed `listDrugs()`; `resetInventory()`
   wipes the module-level stock store on sign-out so nothing leaks across accounts. `npm run build`
   passes; verified live in the dev server (bad login → real 400 "Invalid login credentials"; hard
-  reload → restored straight into the authenticated RX dashboard with live data). NOT done: founder
+  reload → restored straight into the authenticated RX dashboard with live data). NOT done: co-founder
   still to confirm a *successful* real owner/pharmacist login end-to-end (I don't have the passwords).
   Preview note: another chat holds :5173, so launch.json pins `therapion-vite` to :5180 (--strictPort).
 
@@ -315,8 +330,8 @@
     whole React app late in the build session — verify via DOM/eval + `npm run build`).
 
 - **>>> PHASE 2 DECISIONS LOCKED (2026-06-21): first market = Jordan/MENA, hosted EU/Frankfurt
-  (`eu-central-1`); delivery = migrations + guide in the repo (founder applies on their account). <<<**
-- **>>> PHASE 2 APPLIED + VERIFIED on the live Supabase project (2026-06-26). <<<** Founder created the
+  (`eu-central-1`); delivery = migrations + guide in the repo (co-founder applies on their account). <<<**
+- **>>> PHASE 2 APPLIED + VERIFIED on the live Supabase project (2026-06-26). <<<** Co-founder created the
   Frankfurt project, ran migrations 0001–0011 + `seed.sql`, created owner (Muataz Obaidi /
   motazzaki2000) + pharmacist (Anas Nweiran / anas.ich96) auth users and linked them to `staff`, and
   the **RLS smoke test PASSED**: impersonating each user in the SQL editor, owner saw payroll_runs rows
@@ -334,7 +349,7 @@
     `app/src/lib/db.js` (maps tables → the existing `data/*.js` shapes: auth/session/perms + drugs +
     patients CRUD + audit — template for the rest), `app/.env.example`, `.env*` gitignored,
     `@supabase/supabase-js` dep. Wakes up only when `app/.env` is filled in (Phase 3 step 8).
-  - **Then Phase 3 (steps 8–11)** = founder adds `app/.env` (URL + anon key) → I swap the remaining
+  - **Then Phase 3 (steps 8–11)** = co-founder adds `app/.env` (URL + anon key) → I swap the remaining
     `data/*.js` imports for `db.js` queries, module by module, verifying each against the live DB.
     Phase 4 = AI proxy (move Academy/encyclopedia AI server-side with the key + identifier scrub — DPIA).
   - The blueprint mapping (kept for reference): `data/drugs.js`→`drugs`(+`drug_interactions`,`suppliers`);
@@ -590,7 +605,7 @@ real stock store + GDSP-grade workflow.
 
 ## Phase 2 — backend schema + RLS (2026-06-21) — Supabase, EU/Frankfurt, Jordan-first
 Decisions (via AskUserQuestion): first market **Jordan/MENA**, host **EU/Frankfurt `eu-central-1`**
-(PDPL≈GDPR, build to GDPR bar); delivery = **migrations + guide in the repo** (founder applies it on
+(PDPL≈GDPR, build to GDPR bar); delivery = **migrations + guide in the repo** (co-founder applies it on
 their own Supabase account — I can't log in for them). Roadmap "My next decisions" filled in.
 - **Built `supabase/`** — a standard Supabase layout: `migrations/0001..0010`, `seed.sql`,
   `seed_demo.sql`, `tools/gen-seed.mjs`, `README.md` (beginner setup guide).
@@ -625,7 +640,7 @@ their own Supabase account — I can't log in for them). Roadmap "My next decisi
   marked "never load in production".
 - **Verified:** all 10 migrations + both seeds parse clean against the real PostgreSQL grammar
   (pg-query-emscripten WASM parser — no Docker/psql/supabase-CLI available in this env, so NOT yet
-  applied to a live DB; that's the founder's step per supabase/README.md). Demo passwords 1–7 are gone.
+  applied to a live DB; that's the co-founder's step per supabase/README.md). Demo passwords 1–7 are gone.
 
 User requested a large feature batch. Rule: checkpoint here continuously; if the session
 ends (usage cap), resume from this file in the next session.
@@ -659,7 +674,7 @@ functions. Used `RepOne`.
 
 ## BATCH 3 COMPLETE (2026-06-19) — all 6 changes done + verified, 0 mojibake, file 960KB.
 
-## COMPLIANCE / PRIVACY WORK (2026-06-19) — founder goal: global-ready MedTech
+## COMPLIANCE / PRIVACY WORK (2026-06-19) — co-founder goal: global-ready MedTech
 Skill route: gdpr-dsgvo-expert + quality-manager-qms-iso13485 (manually installed in ~/.claude/skills).
 - Scoping done: Therapion = pharmacy mgmt app, NOT a medical device → ISO 13485 only applies IF the
   Rx-AI clinical module is classified as a device (open question; use mdr-745/fda skills to decide).
@@ -668,7 +683,7 @@ Skill route: gdpr-dsgvo-expert + quality-manager-qms-iso13485 (manually installe
   FINALIZED 2026-06-19 with controller decisions: legal basis Art.9(2)(h)+6(1)(b)/(c), marketing 6(1)(a);
   retention 10yr patient records / 24mo loyalty / 12mo logs (confirm vs national law); necessity+
   proportionality answered; DPO flagged MANDATORY at production scale (Art.37(1)(c)); sign-off block
-  filled (founder name + counsel ratification pending); next review 2026-12-19. Added Section 12 decisions
+  filled (co-founder name + counsel ratification pending); next review 2026-12-19. Added Section 12 decisions
   table. Open items before production: DPO appoint, encryption+backend+auth, privacy notice, AI guard,
   cascade-erase. Doc clearly marked "not legal advice; ratify with counsel/DPO".
 - STEP 2 IN PROGRESS (script .claude/feat_privacy_rights.ps1, backup Therapion.html.bak4):

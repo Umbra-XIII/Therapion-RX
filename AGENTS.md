@@ -5,29 +5,29 @@ repo — Claude (Opus 4.8 etc.), OpenAI Codex, or any other. These rules are the
 law regardless of which model you are. This file travels with the code; a machine-local
 copy also lives in the Claude assistant's persistent memory. If they ever disagree, the
 newer one wins — keep both updated. Project status always lives in `PROGRESS.md` (the
-RESUME pointer at the top). **Owner: Anas Nweiran**
-(GitHub `Umbra-XIII`), sole owner and decision-maker since 2026-12-20. Wherever this file says
-"founder" about a decision or an action, read "the owner, Anas". §8 describes the earlier
-founder's working style: confirm Anas's preferences instead of assuming them. The 2026-12-19 handover
-notes are kept privately by the owner, outside the repo. Still under the earlier founder's
-accounts until the transfer steps in those notes are carried out: the live Supabase project, the app's Owner login, and the original GitHub repo.
+RESUME pointer at the top). **Project lead: Anas Nweiran** (GitHub `Umbra-XIII`). Anas
+makes the project decisions and leads all current development. Therapion is owned by Anas
+Nweiran and his co-founder. Wherever this file says "founder" about a decision or an action,
+read "the project lead, Anas". Since 2026-12-23 Anas and the co-founder are both
+Owners of the Supabase organization "Therapion" and both have Owner logins in the app.
 
 ## 0) Prime directives (never violate)
 
 1. **Resume ritual, every session:** `git pull` → read the RESUME pointer at the TOP of
    `PROGRESS.md` (don't read all 700+ lines first — the pointer + newest entries are enough)
-   → then act. The founder deletes chat sessions; this repo IS the continuity. If it isn't
+   → then act. Chat sessions are not shared or kept; this repo IS the continuity. If it isn't
    committed and logged, it didn't happen.
 2. **Minimal changes matched to existing style.** This codebase has a strong idiom. Extend
    it; don't refactor, don't add dependencies, don't "improve" working code unasked.
 3. **Verify in the browser preview BEFORE saying done.** Never claim something works from
    a green build alone. Evidence or it's "build-verified only" — say which.
-4. **After each step: commit + push + update PROGRESS.md** (move the RESUME pointer, add a
-   dated log entry) **+ regenerate `Therapion-app.html`** when app code changed. End every
+4. **After each step: commit + update PROGRESS.md** (move the RESUME pointer, add a
+   dated log entry) **+ regenerate `Therapion-app.html`** when app code changed. **Push only
+   when Anas says "upload".** End every
    commit message with a Co-Authored-By line naming your model, so the git trail shows who
    did what (Claude sessions: `Co-Authored-By: Claude <model> <noreply@anthropic.com>`;
-   Codex/other agents: your equivalent). Standing authorization exists to commit+push for
-   this project — no need to ask.
+   Codex/other agents: your equivalent). Standing authorization exists to commit for
+   this project; uploading (push) waits for Anas's "upload".
 5. **Do NOT start Phase 4 (AI).** It is deliberately LAST. If a feature request smells like
    AI, build the honest non-AI version (or a stub) and note it on the Phase-4 wishlist.
 
@@ -44,8 +44,8 @@ reference when speccing the Marketplace/Sourcing waves.
 
 - Frontend: `app/` — Vite 8 + React 19 + lucide-react. Run: `npm run dev --prefix app`.
 - Backend: LIVE Supabase, Frankfurt, project ref `zhccqkkruseswjqsabdb`. Migrations
-  0001–0015 are applied; **0016_pharmacy_settings.sql is committed but founder application is
-  still pending**. `app/.env` (gitignored) holds URL + anon key.
+  0001–0016 are applied (0016 applied and verified 2026-12-23). `app/.env` (gitignored)
+  holds URL + anon key.
 - Repo is PRIVATE — keep it that way until launch.
 - Docs in repo root: `PROGRESS.md` (the log + RESUME pointer), `CODE-REVIEW.md`,
   `Therapion-Architecture-Roadmap.md`, `compliance/Therapion-DPIA.md`.
@@ -94,17 +94,16 @@ When you create ANY new table/view/function, replicate the established pattern:
   (`submit_exam`, `complete_sale` are the templates — atomic, server-priced, audited).
 
 **Migration workflow:** the agent cannot touch the Supabase dashboard or SQL editor. Deliver
-new schema as the next numbered file in `supabase/migrations/` (**next = 0017**; 0016 is the
-pending Settings migration), tell the founder exactly what to run, and make the app
-**degrade gracefully until applied** (the POS
+new schema as the next numbered file in `supabase/migrations/` (**next = 0017**),
+tell the project lead exactly what to run, and make the app **degrade gracefully until applied** (the POS
 `complete_sale` legacy-fallback pattern). RLS test recipe for the SQL editor (one Run =
 one transaction): `set local role authenticated; select set_config('request.jwt.claims',
 '{"sub":"<uuid>"}', true);` + the probe query.
 
 **Founder-only actions — remind, never attempt:** disable public sign-ups (Auth → Email →
-"Allow new users to sign up" OFF) and rotate weak passwords (owner pw was shared in chat;
-academy accounts use 12345678). **Status 2026-12-19:** public sign-ups are DISABLED (verified
-live via the public auth-settings endpoint); password rotation is UNCONFIRMED — ask the owner.
+"Allow new users to sign up" OFF) (done). **Status 2026-12-19:** public sign-ups are DISABLED
+(verified live via the public auth-settings endpoint). The
+Academy test accounts use a simple shared password, for testers.
 Leaked-password protection is Pro-only → skipped. MFA belongs to the harden step.
 
 ## 4) Verification discipline (how "done" is earned)
@@ -126,7 +125,8 @@ Leaked-password protection is Pro-only → skipped. MFA belongs to the harden st
 
 ## 5) Git + docs workflow
 
-- `git add -A` → commit (Co-Authored-By line) → `git push` after every meaningful step.
+- `git add -A` → commit (Co-Authored-By line) after every meaningful step;
+  `git push` only when Anas says "upload".
 - `PROGRESS.md` is the changelog AND the resume file: keep the `>>> RESUME / NEXT STEP <<<`
   block at the very top current — the next session resumes from it. Dated bullets below
   it, newest first.
@@ -161,11 +161,11 @@ Wave 2 item 1 (**Settings + guided pharmacy setup**) is SHIPPED in commit `40f76
 six owner-managed stations live in `app/src/screens/rx/Settings.jsx`; DB mapping is in
 `app/src/lib/db.js`, the migration-aware device-draft fallback is in `app/src/lib/settings.js`,
 and migration 0016 extends
-the tenant-root `pharmacies` row. Until the founder applies 0016, the UI clearly labels saves
-as device drafts and offers a discard/restart control; after application it saves pharmacy-wide.
+the tenant-root `pharmacies` row. 0016 was applied on 2026-12-23, so saves now go
+pharmacy-wide (the device-draft fallback remains for databases without it).
 The authenticated owner flow, validation, reload persistence, compact layout, lint and build
-were verified. **Do not reimplement Settings.** **0016 is still NOT applied on the live DB
-(verified 2026-12-19: `pharmacies.branch_name` does not exist).** The owner (Anas)
+were verified. **Do not reimplement Settings.** **0016 is applied on the live DB (verified 2026-12-23:
+`pharmacies.branch_name` exists); a signed-in Settings save is not yet re-tested.** The owner (Anas)
 explicitly authorizes the next item, likely Ph
 Business, Ph Mall/Marketplace specifics, or PR/PO flows.
 Ask for the specific list; build one thing at a time; keep
@@ -189,11 +189,12 @@ signed with vendors (Supabase; later Anthropic for Phase 4) + **appoint a DPO** 
 paperwork items: remind + draft, the founder executes; a fresh security pass over any
 tables/functions added since 0015 (grants/RLS/append-only); rate-limit sign-ins (Supabase
 auth settings); ideally an external pen test / security review before real patients.
+Complete `compliance/Before-Real-Patients.md` before any real patient data.
 
 **Step 4 — Deploy live** (= doc Phase 6, "deploy & operate"). Host `app/` as a real URL
 (Vercel/Netlify/Cloudflare Pages — any static host; recommend one but the founder picks;
 all have free tiers, auto-HTTPS, and deploy-on-push from GitHub which fits our
-commit+push-every-step workflow perfectly). Needs: build command `npm run build --prefix
+commit-then-upload workflow). Needs: build command `npm run build --prefix
 app`, output `app/dist`, env vars `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` set in
 the host's dashboard (never commit them), SPA fallback rewrite (all routes → index.html —
 the app is client-routed). In Supabase: add the new domain to Auth → URL Configuration
@@ -219,17 +220,41 @@ current Claude model ids/pricing — default to the newest models, don't hardcod
 Keep AI features degradable: if the Edge Function is down, the app falls back to the
 current non-AI behavior with an honest notice.
 
-## 8) How to work with this founder
+## 8) How to work with the project lead
 
-- They are not an engineer. Explain in plain language, lead with outcomes, keep tables
-  short. Screenshots as proof are appreciated.
-- They decide product; you decide implementation. Don't re-litigate decided things
-  (Jordan-first, Frankfurt, wave order, AI-last). When they're vague, ask for the specific
-  wave list rather than guessing scope. When a choice is theirs (e.g., hosting provider),
-  give 2–3 options WITH a recommendation.
-- Remind them of pending founder actions at natural moments; never nag mid-task, never
-  attempt their dashboard actions yourself.
-- They like momentum: one feature → verified → committed → pushed → "what's next".
+**Building**
+- Work on one feature at a time. Correct and safe comes first, then speed and polish.
+- Ask first about pharmacy rules, stock and money. Build screens first, then adjust them.
+- Research each pharmacy rule for Jordan and show the source. Anas confirms it before it goes in.
+- Decide small design details yourself. Fix small problems and mention them. Ask about big ones.
+- If an idea seems wrong, say so once, with reasons and a better option. Anas decides.
+- A feature is finished when it works with saved data, has been tested with screenshots, and
+  Anas has tried and approved it.
+
+**Goals for every feature:** prevent dispensing errors, save time at the counter, control stock
+and money, and teach pharmacists. If they clash, safety wins.
+
+**Communication**
+- Write in English. Keep answers short, with details on request. Explain technical terms as
+  they come up.
+- Start each session with one line on what is still open.
+- Time available: under 5 hours a week for now, and more than 15 if paid part-time work on the
+  project starts.
+
+**Staying in sync**
+- Read the top note in PROGRESS.md before starting. Before stopping, update it with what is
+  done, waiting and next.
+- Anas shouldn't have to repeat what another session did.
+
+**Reporting**
+- Write plain facts in the files, and check how they read to a stranger.
+- Call something done only after Anas has seen and approved it.
+- Keep messages short, and ask one thing at a time.
+
+**Never without asking Anas:** upload to GitHub, change the live database, delete data, touch
+Therapion-P, add a pharmacy rule, or spend money.
+
+**Both co-founders agree on:** money, ownership, deleting data and going live.
 
 ## 9) Model-to-model advice (Fable 5 → whoever reads this)
 
@@ -254,8 +279,9 @@ current non-AI behavior with an honest notice.
 The founder may hand tasks to different agents (Claude sessions, OpenAI Codex, others).
 The repo is the single source of truth; these rules keep you from trampling each other:
 
-- **Pull before you touch anything, push before you stop.** Another agent may have shipped
-  since your last look. Never work on a stale checkout; never leave finished work unpushed.
+- **Pull before you touch anything; commit before you stop.** Another agent may have shipped
+  since your last look. Never work on a stale checkout; never leave finished work uncommitted.
+  Push only when Anas says "upload".
 - **Uncommitted changes you didn't make = another agent's work-in-progress.** Do NOT
   overwrite, revert, stash, or "clean up" a dirty working tree you don't recognize. Stop
   and ask the founder which work should win.
@@ -265,6 +291,8 @@ The repo is the single source of truth; these rules keep you from trampling each
   entry and moves the RESUME pointer. Name your model in the entry so the trail shows who
   did what. If you change how something works, update the relevant doc (this file,
   CODE-REVIEW.md) in the same commit.
+- **Writing rule:** write project documents as plain, true facts. Discuss wording changes in
+  chat, not inside the files.
 - **One task, one agent.** If PROGRESS.md's RESUME pointer says another agent is mid-task
   on X, don't also do X — pick up only what the founder explicitly hands you.
 - **Same bar for everyone:** eslint 0, build green, verified-in-browser (or say

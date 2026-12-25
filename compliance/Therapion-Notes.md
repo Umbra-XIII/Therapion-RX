@@ -2,8 +2,8 @@
 
 > **Status (2026-12-19):** these notes date from the single-file prototype era (June 2026).
 > The app is now the React app in `app/` on a live Supabase backend in Frankfurt (real auth,
-> RLS, append-only audit log). The DPIA's scheduled review is due **2026-12-19**. Current
-> status and the open compliance items: the owner's private handover notes (kept outside the repo).
+> RLS, append-only audit log). The DPIA's scheduled review was due **2026-12-19** and is
+> overdue. Current status: `PROGRESS.md`.
 
 > Plain-language notes on everything we covered (ISO 13485, GDPR, the DPIA, and the privacy
 > features we built into the app). Read top to bottom. Add your own notes under any section.

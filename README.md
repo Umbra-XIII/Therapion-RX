@@ -5,7 +5,9 @@ academy (**Therapion AI Academy**). First market: Jordan / MENA.
 **Status:** React web app on a live Supabase backend (Frankfurt); not yet deployed publicly;
 no real patient data. Feature work continues wave by wave; real AI is the last phase.
 
-**Owner:** Anas Nweiran ([@Umbra-XIII](https://github.com/Umbra-XIII)).
+**Project lead:** Anas Nweiran ([@Umbra-XIII](https://github.com/Umbra-XIII)). Anas makes the
+project decisions and leads all current development. Therapion is owned by Anas Nweiran and
+his co-founder.
 
 ---
 
@@ -75,6 +77,6 @@ still needs internet to log in).
 
 Phases 0–3 ✅ done (Git, React app, Supabase backend, live data wiring). Remaining, in the
 owner's chosen order: **feature waves (now)** → real operating data → production hardening →
-deploy → **real AI (last)**. Details are in the owner's private handover notes (kept outside the repo).
+deploy → **real AI (last)**. The roadmap and its order are in `AGENTS.md` §7.
 
 *Not for real patient data yet — the hardening step must be completed first.*

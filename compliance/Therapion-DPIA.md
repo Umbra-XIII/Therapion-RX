@@ -8,6 +8,7 @@
 | Date | 2026-06-19 |
 | Controller | Therapion (MedTech company) |
 | DPO Contact | [DPO to be appointed before production launch] |
+| Facts updated | 2026-12-23: sections 5, 6, 8, 10, 11 and 12 brought in line with the current app. The decisions and their 2026-06-19 dates are unchanged. Not yet signed. |
 
 ---
 
@@ -97,8 +98,8 @@ Collected directly from the patient by the pharmacist at point of sale (incl. a 
 | Operation | Details |
 |-----------|---------|
 | Collection Method | Manual entry by pharmacist at the point of sale and a new-patient intake form. |
-| Storage Location | Prototype: client-side only (browser localStorage and in-memory state), unencrypted. Production target: access-controlled, encrypted backend database in a defined region. |
-| Access Controls | Role-based access for 7 roles (owner, pharmacist, assistant, accountant, storekeeper, delivery, auditor) with an owner-controlled permission matrix. WEAKNESS: prototype authentication uses single-digit passwords client-side - inadequate for health data. |
+| Storage Location | Supabase (managed PostgreSQL) in Frankfurt, EU, with the provider's standard encryption at rest and in transit. The June 2026 prototype stored data only in the browser; that is no longer the case. Production hardening (backups, provider DPA) is still open. |
+| Access Controls | Supabase Auth sign-in (email + password); public sign-ups disabled. Postgres Row-Level Security enforces the 7-role permission matrix (owner, pharmacist, assistant, accountant, storekeeper, delivery, auditor) on the server; anonymous access is refused (re-checked 2026-12-23 for patients, staff, sales, audit log and pharmacies). Still open: MFA and a password policy. The Academy test accounts use a simple shared password. |
 | Automated Decisions | Yes |
 | Profiling | Yes |
 
@@ -112,7 +113,7 @@ Collected directly from the patient by the pharmacist at point of sale (incl. a 
 
 ### External Processors
 
-- AI provider (Anthropic API) for clinical-education features - currently only drug/condition text, NOT identifiable patient data
+- AI provider (Anthropic API) for clinical-education features: **planned, not connected**. The current app makes no AI calls; real AI is the last roadmap phase. When added, only drug/condition text may be sent, never identifiable patient data.
 - Health insurers (claims/coverage)
 - Suppliers (procurement - no patient data)
 
@@ -217,7 +218,7 @@ Collected directly from the patient by the pharmacist at point of sale (incl. a 
 
 3. **Are retention periods justified?**
    - [x] Retention period is necessary — set per pharmacy/medical-record law (see Section 4 retention schedule).
-   - [x] Deletion procedures in place — patient **export (Art. 15/20)** and **erasure (Art. 17)** are implemented in the app, logged to the audit trail. *Production gap: erasure must cascade across all linked stores (CRM, sales history).* 
+   - [x] Deletion procedures in place — patient **export (Art. 15/20)** and **erasure (Art. 17)** are implemented in the app, logged to the audit trail. Erasure deletes the patient row; medications cascade, and CRM/loyalty data sits on the same row. Sales are kept as lawfully retained records, unlinked from the patient. *Known defect (2026-12-23): erasing a patient who already has sales would currently be refused by the database; fix pending as migration 0017.* 
 
 ---
 
@@ -236,9 +237,9 @@ Collected directly from the patient by the pharmacist at point of sale (incl. a 
 
 | Role | Name | Signature | Date |
 |------|------|-----------|------|
-| Project Owner / Controller | Anas Nweiran, owner of Therapion *(confirm legal name)* | _________________ | 2026-06-19 |
+| Project Owner / Controller | Anas Nweiran *(confirm legal name)* | _________________ | ________ |
 | Data Protection Officer | *To be appointed before production* | — | — |
-| Controller Representative | Therapion (MedTech company) | _________________ | 2026-06-19 |
+| Controller Representative | Therapion (MedTech company) | _________________ | ________ |
 
 ---
 
@@ -250,7 +251,7 @@ This DPIA is reviewed:
 - [x] Following a data incident
 - [x] As required by supervisory authority
 
-**Next Review Date: 2026-12-19** (6-month review given prototype-to-production transition; annually thereafter)
+**Next Review Date: 2026-12-19** (overdue as of 2026-12-23) (6-month review given prototype-to-production transition; annually thereafter)
 
 ---
 
@@ -260,10 +261,10 @@ This DPIA is reviewed:
 |---|----------|--------|
 | 1 | Legal basis = Art. 9(2)(h) health care + 6(1)(b)/(c); marketing under 6(1)(a) consent | ✅ Confirmed (ratify with counsel) |
 | 2 | Retention: patient records min. 10 yrs from last dispense; loyalty 24 mo; logs 12 mo | ✅ Set (confirm vs national law) |
-| 3 | Data-subject rights: export + erasure live in app | ✅ Built; cascade-erase now closed (erasure wipes patient list + CRM together) |
+| 3 | Data-subject rights: export + erasure live in app | ✅ Built (export + erasure). Known defect 2026-12-23: erasure is refused for a patient who has sales; fix pending (0017) |
 | 4 | DPO appointment | ⏳ Required before production scale |
-| 5 | Encryption + backend + strong auth | ⏳ Production milestone |
-| 6 | Privacy notice (Art. 13) + AI identifier guard (Chapter V) | ✅ Built 2026-06-19 — notice gates new-patient save; AI prompts auto-scrub patient name/ID/phone before any send (verified: "Layla" -> "the patient") |
+| 5 | Encryption + backend + strong auth | ⏳ Partly done: Supabase backend (Frankfurt) with real sign-in and RLS is live; production hardening (MFA, password policy, backups, DPAs) still open |
+| 6 | Privacy notice (Art. 13) + AI identifier guard (Chapter V) | Privacy notice: ✅ built (the new-patient save in POS requires it). AI identifier guard: built in the June 2026 prototype, not present in the current app, which makes no AI calls; ⏳ must be rebuilt before real AI is connected |
 
 > **Status: DRAFT FINALIZED for the prototype stage.** This DPIA reflects the controller's documented decisions as of 2026-06-19. It is **not legal advice** and must be reviewed and signed by qualified data-protection counsel / an appointed DPO before Therapion processes real patient data. Open items (4–6) must be closed before production launch.
 
