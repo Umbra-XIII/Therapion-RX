@@ -2,7 +2,7 @@
 
 > **Status (2026-12-23):** live project "Therapion RX 2" (ref `zhccqkkruseswjqsabdb`,
 > Frankfurt). Migrations **0001–0016 are applied**;
-> the next new migration is 0017. Sections below that say "not yet applied" or "0001 → 0010"
+> 0017 is written, not applied; the next new migration is 0018. Sections below that say "not yet applied" or "0001 → 0010"
 > date from June 2026. Current status: `PROGRESS.md`.
 
 This folder is the **database + security layer** for Therapion. It turns the

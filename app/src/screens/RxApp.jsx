@@ -44,7 +44,7 @@ export default function RxApp({ session, theme, onToggleTheme, onSignOut }) {
   } else if (effectiveRoute === 'drugs') {
     content = <DrugIntelligence />;
   } else if (effectiveRoute === 'pos') {
-    content = <POS />;
+    content = <POS session={session} />;
   } else if (effectiveRoute === 'patients') {
     content = <PatientsCRM />;
   } else if (effectiveRoute === 'sales') {

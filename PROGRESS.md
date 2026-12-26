@@ -1,6 +1,15 @@
 # Therapion prototype — change batch (started 2026-06-13)
 
-## >>> RESUME / NEXT STEP (updated 2026-12-26)  —  ▶▶ Project lead: Anas Nweiran (`Umbra-XIII`). Therapion is owned by Anas Nweiran and his co-founder. Repo: `Umbra-XIII/Therapion-RX` (private). Audit 2026-12-23: install, lint, build, npm audit (0 issues) and dev server all pass. Anas and the co-founder are both Owners of the Supabase organization and both have Owner logins in the app. Migrations 0001–0016 applied. Still open: patient-erasure defect (fix = migration 0017, awaiting approval), a signed-in Settings save test, Academy screens not checked. The 7-point document review is complete. Before real patient data: `compliance/Before-Real-Patients.md`. Next migration = 0017. Next: upload when Anas says so, then the first feature Anas authorizes (candidates: purchase requests/orders, Ph Mall, Ph Business) ◀◀
+## >>> RESUME / NEXT STEP (updated 2026-12-26)  —  ▶▶ Project lead: Anas Nweiran (`Umbra-XIII`). Therapion is owned by Anas Nweiran and his co-founder. Repo: `Umbra-XIII/Therapion-RX` (private). Audit 2026-12-23: install, lint, build, npm audit (0 issues) and dev server all pass. Anas and the co-founder are both Owners of the Supabase organization and both have Owner logins in the app. Migrations 0001–0016 applied. Audit 2026-12-26 done; its problems are being fixed one by one. Problem 1 (red-warning lock, migration 0017) is built and tested on a copy; waiting for Anas to approve applying 0017 and to try it. Still open: patient-erasure defect (fix = migration 0018, awaiting approval), a signed-in Settings save test, Academy screens not checked. The 7-point document review is complete and uploaded. Before real patient data: `compliance/Before-Real-Patients.md`. Next migration = 0018. Next: the remaining audit problems, then the first feature Anas authorizes (candidates: purchase requests/orders, Ph Mall, Ph Business) ◀◀
+- **Red-warning lock (2026-12-26, Claude Opus 5.6):** rule from Anas: only the owner or a pharmacist
+  may continue a sale after a red safety warning, with a typed reason. Migration
+  `0017_red_warning_lock.sql` makes `complete_sale` work out the red warnings itself, refuse the sale
+  without an allowed role and a reason, and store both on the sale and in the audit log; direct
+  inserts into `sales`/`sale_items` are closed. POS shows assistants and delivery staff a "Sale
+  stopped" notice. `getMyStaff` now asks for the signed-in user's own row, because the lock depends
+  on the right role. Tested on a local Postgres copy as owner, pharmacist, assistant and delivery
+  (database calls and browser, 0 console errors); lint 0, build green. NOT applied to the live
+  database. `Therapion-app.html` is not regenerated yet (needs `app/.env`).
 - **Legal checklist (2026-12-26):** `compliance/Before-Real-Patients.md` lists what must be done
   before real patient data, including a lawyer checking the DPIA against Jordan's Personal Data
   Protection Law No. 24 of 2023. Current focus: app features.

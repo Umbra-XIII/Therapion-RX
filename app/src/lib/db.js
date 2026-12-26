@@ -44,7 +44,10 @@ export function onAuthChange(callback) {
 // The signed-in user's staff record (own row only, by RLS). Drives the RX role.
 export async function getMyStaff() {
   const sb = requireSupabase();
-  return unwrap(await sb.from('staff').select('*').limit(1).maybeSingle());
+  // Owners and payroll roles can read every staff row, so ask for this user's own.
+  const session = unwrap(await sb.auth.getSession()).session;
+  if (!session) return null;
+  return unwrap(await sb.from('staff').select('*').eq('user_id', session.user.id).maybeSingle());
 }
 
 // The signed-in user's Academy membership (own row only, by RLS). Drives the Academy role.

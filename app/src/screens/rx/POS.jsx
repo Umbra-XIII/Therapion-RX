@@ -5,6 +5,7 @@ import { Chip, PrimaryButton, GhostButton } from '../../components/atoms.jsx';
 import { Card, CardHeader, RetryNotice } from '../../components/ui.jsx';
 import { SEV_COLOR, typeGrad, pregColor } from '../../data/drugs.js';
 import { patientLabel } from '../../data/patients.js';
+import { canOverrideSafety } from '../../data/perms.js';
 import { analyze, blockReasons, FOOD_LEVEL_COLOR } from '../../lib/safety.js';
 import { recordAudit } from '../../lib/audit.js';
 import { listDrugs, listPatients, createPatient, createSale, completeSaleRpc, isMissingRpc } from '../../lib/db.js';
@@ -97,7 +98,7 @@ function PatientCard({ patientId, setPatientId, patient, patients, onAddPatient 
 }
 
 /* ---------------- basket ---------------- */
-function BasketCard({ basket, setQty, removeDrug, addDrug, discount, setDiscount, totals, analysis, onComplete, onOverride, drugs, busy }) {
+function BasketCard({ basket, setQty, removeDrug, addDrug, discount, setDiscount, totals, blocked, canOverride, onComplete, onOverride, drugs, busy }) {
   const [q, setQ] = useState('');
   const results = q.trim()
     ? drugs.filter((d) => `${d.brand} ${d.generic} ${d.barcode}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6)
@@ -170,13 +171,15 @@ function BasketCard({ basket, setQty, removeDrug, addDrug, discount, setDiscount
             <span style={{ fontSize: 22, fontWeight: 800, color: g.head }}>{money(totals.total)}</span>
           </div>
 
-          {analysis.blocked ? (
-            <>
-              <button className="clk" style={{ ...blockedBtn }} onClick={onOverride}>
-                <Icon name="shield-alert" size={16} />Override blocked — resolve alerts
-              </button>
-              <GhostButton icon="shield-check" onClick={onOverride} style={{ width: '100%', marginTop: 8, justifyContent: 'center' }}>Proceed despite alerts</GhostButton>
-            </>
+          {blocked && canOverride ? (
+            <button className="clk" style={{ ...blockedBtn }} onClick={onOverride}>
+              <Icon name="shield-alert" size={16} />Red warning — give a reason to continue
+            </button>
+          ) : blocked ? (
+            <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: 9, marginTop: 14, padding: '11px 14px', borderRadius: 12, background: tint(g.red, 0.1), border: `1px solid ${tint(g.red, 0.4)}`, color: g.text, fontSize: 12.5, lineHeight: 1.45 }}>
+              <Icon name="shield-alert" size={18} style={{ color: g.red, flexShrink: 0 }} />
+              <span><b style={{ color: g.red }}>Sale stopped by a red warning.</b> Only the owner or a pharmacist can continue it, from their own login.</span>
+            </div>
           ) : (
             <PrimaryButton icon="check" full onClick={() => onComplete(false)} disabled={busy} style={{ marginTop: 14 }}>{busy ? 'Dispensing…' : 'Complete dispense'}</PrimaryButton>
           )}
@@ -387,13 +390,14 @@ function OverrideModal({ reasons, onCancel, onConfirm, busy }) {
 }
 
 /* ---------------- screen ---------------- */
-export default function POS() {
+export default function POS({ session }) {
   const [patients, setPatients] = useState([]);
   const [patientId, setPatientId] = useState(''); // walk-in by default
   const { data: drugs, error: drugsError, retry: loadDrugs } = useLoad(listDrugs, []);
   const [basket, setBasket] = useState([]);
   const [discount, setDiscount] = useState(0);
   const [override, setOverride] = useState(false);
+  const [serverAlerts, setServerAlerts] = useState(null); // { basket, patientId, alerts } from a refused sale
   const [dispensing, setDispensing] = useState(false);
   const [toast, setToast] = useState(null); // { msg, danger }
   const flash = (msg, danger = false) => setToast({ msg, danger });
@@ -402,6 +406,9 @@ export default function POS() {
 
   const patient = patients.find((p) => p.id === patientId) || null;
   const analysis = useMemo(() => analyze(patient, basket), [patient, basket]);
+  const canOverride = canOverrideSafety(session?.role);
+  // the server's list counts only for the exact basket it was given; any change is checked again
+  const redAlerts = serverAlerts?.basket === basket && serverAlerts.patientId === patientId ? serverAlerts.alerts : blockReasons(analysis);
 
   const addPatient = async (p) => {
     let saved;
@@ -440,7 +447,7 @@ export default function POS() {
     const tx = 'TX-' + Math.floor(10000 + Math.random() * 89999);
     const patientLabel = patient ? patient.name : 'Walk-in (no profile)';
     const payment = patient?.insurance && patient.insurance !== '—' ? `Insurance · ${patient.insurance}` : 'Cash';
-    const alerts = isOverride ? blockReasons(analysis) : null;
+    const alerts = isOverride ? redAlerts : null;
     const itemWord = `${basket.length} item${basket.length === 1 ? '' : 's'}`;
     setDispensing(true);
     try {
@@ -467,6 +474,7 @@ export default function POS() {
         });
         r = { ok: true };
       }
+      if (r?.blocked) { setServerAlerts({ basket, patientId, alerts: r.alerts }); setOverride(canOverride); }
       if (!r?.ok) { flash(`Not dispensed — ${r?.msg || 'the sale was rejected.'}`, true); return; }
       flash(`Dispensed · ${tx} · ${itemWord} · ${money(totals.total)}${legacy ? ' — apply migration 0013 so dispensing also moves shelf stock' : ' · stock + audit updated'}`, legacy);
       setBasket([]); setDiscount(0); setOverride(false);
@@ -489,7 +497,7 @@ export default function POS() {
           <PatientCard patientId={patientId} setPatientId={setPatientId} patient={patient} patients={patients} onAddPatient={addPatient} />
           <BasketCard
             basket={basket} setQty={setQty} removeDrug={removeDrug} addDrug={addDrug}
-            discount={discount} setDiscount={setDiscount} totals={totals} analysis={analysis}
+            discount={discount} setDiscount={setDiscount} totals={totals} blocked={redAlerts.length > 0} canOverride={canOverride}
             onComplete={complete} onOverride={() => setOverride(true)} drugs={drugs} busy={dispensing}
           />
         </div>
@@ -498,7 +506,7 @@ export default function POS() {
 
       {basket.length > 0 && <DosingSchedule basket={basket} patient={patient} />}
 
-      {override && <OverrideModal reasons={blockReasons(analysis)} onCancel={() => setOverride(false)} onConfirm={(r) => complete(true, r)} busy={dispensing} />}
+      {override && <OverrideModal reasons={redAlerts} onCancel={() => setOverride(false)} onConfirm={(r) => complete(true, r)} busy={dispensing} />}
 
       {toast && (
         <div style={{ position: 'fixed', left: '50%', bottom: 24, transform: 'translateX(-50%)', zIndex: 120, padding: '12px 18px', borderRadius: 12, background: g.panelSolid, border: `1px solid ${tint(toast.danger ? g.red : g.green, 0.4)}`, color: g.text, fontSize: 13, fontWeight: 600, boxShadow: '0 18px 40px -16px rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', gap: 9, maxWidth: '90vw' }}>

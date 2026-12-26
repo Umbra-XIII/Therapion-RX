@@ -33,6 +33,10 @@ export const DEFAULT_PERMS = {
   auditor: ['audit', 'inventory', 'drugs'],
 };
 
+// Roles that may continue a sale after a red safety warning (with a reason).
+// complete_sale enforces the same list on the server (migration 0017).
+export const canOverrideSafety = (roleKey) => roleKey === 'owner' || roleKey === 'pharmacist';
+
 // owner always has everything; `roles` stays owner-only regardless of saved state.
 export function effectivePerms(roleKey, permsMap) {
   if (roleKey === 'owner') return PERM_MODULES.map((m) => m.key);

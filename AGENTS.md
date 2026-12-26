@@ -94,7 +94,7 @@ When you create ANY new table/view/function, replicate the established pattern:
   (`submit_exam`, `complete_sale` are the templates — atomic, server-priced, audited).
 
 **Migration workflow:** the agent cannot touch the Supabase dashboard or SQL editor. Deliver
-new schema as the next numbered file in `supabase/migrations/` (**next = 0017**),
+new schema as the next numbered file in `supabase/migrations/` (**next = 0018**; 0017 is written, not applied),
 tell the project lead exactly what to run, and make the app **degrade gracefully until applied** (the POS
 `complete_sale` legacy-fallback pattern). RLS test recipe for the SQL editor (one Run =
 one transaction): `set local role authenticated; select set_config('request.jwt.claims',
