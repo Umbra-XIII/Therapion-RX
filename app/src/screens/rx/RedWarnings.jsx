@@ -7,6 +7,7 @@ import Icon from '../../components/Icon.jsx';
 import { Chip, PrimaryButton, GhostButton } from '../../components/atoms.jsx';
 import { Card, CardHeader, RetryNotice } from '../../components/ui.jsx';
 import { answerFlag } from '../../lib/safety.js';
+import { ReactionQuestion } from './Allergies.jsx';
 
 const QUESTION = 'What did you do to make this safe for the patient?';
 const inputStyle = { width: '100%', padding: '10px 13px', borderRadius: 11, background: g.fill, border: `1px solid ${g.line}`, color: g.text, fontSize: 13 };
@@ -23,7 +24,7 @@ const ago = (iso) => {
 
 /* ---------------- the warning, inside the basket ---------------- */
 // warnings: every red warning of the basket; cleared: { [text]: { answer, emergency } }
-export function RedWarningPanel({ warnings, cleared, basket, canContinue, defaultName, defaultStep, busy, onRemove, onHold, onClear, onReopen }) {
+export function RedWarningPanel({ warnings, cleared, basket, canContinue, defaultName, defaultStep, busy, onRemove, onHold, onClear, onReopen, onReaction }) {
   const [picked, setMode] = useState(null); // null | 'hold' | 'continue'
   const [drafts, setDrafts] = useState({});
   const [name, setName] = useState(defaultName);
@@ -61,6 +62,7 @@ export function RedWarningPanel({ warnings, cleared, basket, canContinue, defaul
                 <div key={w.text}>
                   <div style={{ fontSize: 13.5, fontWeight: 700, color: g.head }}>{w.text}</div>
                   {w.effect && <div style={{ ...small, fontSize: 12.5, color: g.text, marginTop: 3 }}><b>Risk:</b> {w.effect}</div>}
+                  {w.cross?.length > 0 && <ReactionQuestion key={w.cross.join()} names={w.cross} onAnswer={onReaction} />}
                   {mode === 'continue' ? (
                     <label>
                       <span style={labelStyle}>{QUESTION}</span>

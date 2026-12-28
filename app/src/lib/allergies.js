@@ -25,6 +25,21 @@ export function allergyHits(allergy, drug) {
     || (drug.klass || '').toLowerCase().includes(name.toLowerCase().replace(/s$/, ''));
 }
 
+// Penicillins and cephalosporins can cause the same reaction (DECISIONS.md, entry 4).
+// The same rule is in allergy_crosses(), migration 0020.
+const CROSS = [['Penicillins', 'Cephalosporins'], ['Cephalosporins', 'Penicillins']];
+export function allergyCrosses(allergy, drug) {
+  const mine = groupsIn(allergy);
+  const groups = groupsIn(`${drug.generic || ''} ${drug.klass || ''}`);
+  return CROSS.some(([a, b]) => mine.includes(a) && groups.includes(b));
+}
+
+// How bad the reaction was is kept with the name: "Penicillins (mild reaction)".
+const REACTION = / \((mild|serious) reaction\)$/;
+export const baseName = (allergy) => allergy.replace(REACTION, '');
+export const reactionOf = (allergy) => allergy.match(REACTION)?.[1] || null; // 'mild' | 'serious' | null
+export const withReaction = (allergy, reaction) => baseName(allergy) + (reaction ? ` (${reaction} reaction)` : '');
+
 // Can the app check this allergy at all? "Latex", or an old spelling mistake, cannot be checked.
 export const canCheck = (allergy, drugs) => groupsIn(allergy).length > 0 || drugs.some((d) => allergyHits(allergy, d));
 

@@ -191,9 +191,8 @@ even when nobody had asked.
 
 - The sources are British. The Jordanian product information was not compared.
 - One extra tap for each walk-in has not been timed at a real counter.
-- How bad the reaction was is not recorded.
-- Penicillins and cephalosporins do not warn for each other yet. The guidelines make it depend on how
-  bad the reaction was, and they differ for severe reactions. The next step is to ask for the severity.
+- How bad the reaction was is recorded only when a penicillin allergy meets a cephalosporin, or the
+  reverse (entry 4).
 
 ### When to change it
 
@@ -202,3 +201,67 @@ even when nobody had asked.
 | Many sales with "Could not ask" | The question comes at the wrong moment, or takes too long. |
 | Many allergies the app cannot check | Adding them to the list. |
 | The medical AI with official sources is ready | It takes over the matching. The list and the question stay. |
+
+---
+
+## 4. Penicillins and cephalosporins: one question about the last reaction
+
+**Asked for:** 2026-12-28 by Anas Nweiran ("we follow the guidelines"). **Status:** first version, waiting for Anas to try it.
+**Where it lives:** `supabase/migrations/0020_cross_allergy.sql`, `app/src/lib/allergies.js`,
+`app/src/lib/safety.js`, `app/src/screens/rx/Allergies.jsx`
+
+### The problem
+
+A person allergic to penicillins can also react to a cephalosporin, and the reverse. The guidelines
+decide by how bad the last reaction was. Patients usually cannot say whether a reaction was
+"severe", and a question at every sale costs time (Anas, 2026-12-28).
+
+### What we chose
+
+1. No extra question at a normal sale. The question appears only inside the red warning, when a
+   penicillin allergy meets a cephalosporin or the reverse.
+2. It asks what happened, not how severe it was: swelling of the face or throat, trouble breathing,
+   fainting, itchy bumps within a few hours, blisters or peeling skin, or urgent treatment.
+3. **Yes** or **Doesn't know**: the warning stays red, with Remove, Hold and Continue (entry 1).
+   **No, none of these**: a yellow note, and the sale can finish.
+4. The answer is kept with the allergy, for example "Penicillins (mild reaction)", in the profile or on
+   the sale, so a person with a profile is asked once. "Doesn't know" is not kept.
+5. A medicine of the same group stays red whatever the answer: amoxicillin after a mild reaction to
+   penicillin is still a red warning.
+
+### Why
+
+| The last reaction | What the sources say about the other group |
+|---|---|
+| Mild | It can be given: [American guideline 2022](https://health.ucdavis.edu/media-resources/antibiotic-stewardship/documents/pdfs/guidelines/drug-allergy-aaaai-2022.pdf), [Irish health service](https://www.hse.ie/eng/services/list/2/gp/antibiotic-prescribing/safe-prescribing/penicillin-and-cephalosporin-allergy.html). |
+| Severe and immediate | They differ. Avoid it: the Irish guideline, the [Scottish guideline 2024](https://rightdecisions.scot.nhs.uk/media/a5afdqri/guidance-on-antibiotic-choice-in-penicillin-allergy-atdc-approved-march-2024.pdf) and the product information of [Augmentin](https://www.medicines.org.uk/emc/product/281/smpc) and [cefuroxime](https://www.medicines.org.uk/emc/product/426/smpc). Cephalosporins with a different side chain are allowed: the American and [Dutch](https://scholarlypublications.universiteitleiden.nl/access/item%3A3715964/view) guidelines. We follow the stricter ones. |
+| Severe skin or organ reaction | Avoid both groups: the Irish and Dutch guidelines. |
+
+The signs come mostly from the Irish guideline. "Urgent treatment", and treating "doesn't know" as
+serious, are our own additions, on the safe side.
+
+### What we did not choose
+
+| Option | Why not |
+|---|---|
+| No warning between the two groups | A person with a past serious reaction would get no warning. |
+| A red warning every time, no question | It asks for a written answer even after an old mild rash, where the guidelines allow the medicine. |
+| Asking "was it severe?" | Patients do not know the word's medical meaning. |
+| Asking how bad every allergy was | It costs time at every sale, and only this pair needs it today. |
+| Rules by chemical side chain | Two of the guidelines use them, two do not. It needs a drug list that is kept up to date. |
+
+### What we do not know
+
+- No Jordanian guideline on this was found.
+- The question has not been timed at a real counter, and no study tested this exact wording.
+- Any staff member who can sell can record the answer. The audit trail shows who did.
+- Carbapenems and aztreonam are not covered. The Irish guideline includes them after a severe skin or
+  organ reaction.
+
+### When to change it
+
+| We see | Then consider |
+|---|---|
+| Most answers are "Doesn't know" | The question does not help; go back to a plain red warning. |
+| "None of these" is tapped very fast | Only the pharmacist or owner should record it. |
+| The medical AI with official sources is ready | It can use the side chains and the patient's history. |

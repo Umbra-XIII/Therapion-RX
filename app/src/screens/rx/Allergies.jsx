@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { g, tint } from '../../theme.js';
 import Icon from '../../components/Icon.jsx';
 import { Chip, PrimaryButton, GhostButton } from '../../components/atoms.jsx';
-import { allergyOptions, canCheck, closest } from '../../lib/allergies.js';
+import { allergyOptions, baseName, canCheck, closest, reactionOf } from '../../lib/allergies.js';
 
 const row = { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' };
 const small = { fontSize: 11.5, color: g.dim, lineHeight: 1.45 };
@@ -16,7 +16,7 @@ function Picker({ initial, drugs, busy, onSave, onCancel }) {
   const [q, setQ] = useState('');
   const options = allergyOptions(drugs);
   const text = q.trim();
-  const has = (name) => list.some((x) => x.toLowerCase() === name.toLowerCase());
+  const has = (name) => list.some((x) => baseName(x).toLowerCase() === name.toLowerCase());
   const add = (name) => { if (!has(name)) setList((l) => [...l, name]); setQ(''); };
   const swap = (from, to) => setList((l) => [...new Set(l.map((x) => (x === from ? to : x)))]);
   const found = text
@@ -75,6 +75,46 @@ function Picker({ initial, drugs, busy, onSave, onCancel }) {
           {list.length || !initial.length ? 'Save allergies' : 'Save: no known allergies'}
         </PrimaryButton>
       </div>
+    </div>
+  );
+}
+
+// A penicillin allergy and a cephalosporin, or the reverse: one question in plain
+// words, only when the two meet. Why: DECISIONS.md, entry 4.
+// names: the allergies it is about; onAnswer(names, 'serious' | 'mild' | null)
+export function ReactionQuestion({ names, onAnswer }) {
+  const [unknown, setUnknown] = useState(false); // "Doesn't know" counts for this sale only
+  const [busy, setBusy] = useState(false);
+  const answer = async (reaction) => { if (busy) return; setBusy(true); await onAnswer(names, reaction); setBusy(false); };
+  const serious = names.some((a) => reactionOf(a) === 'serious');
+  if (serious || unknown) {
+    return (
+      <div style={{ ...row, ...small, marginTop: 8, color: g.head }}>
+        <span>What happened last time: <b>{serious ? 'signs of a serious reaction' : 'the patient doesn’t know'}</b></span>
+        <GhostButton icon="pencil" onClick={() => (serious ? answer(null) : setUnknown(false))} style={{ padding: '4px 10px', fontSize: 11.5 }}>Change</GhostButton>
+      </div>
+    );
+  }
+  return (
+    <div role="group" aria-label="What happened last time" style={{ marginTop: 10, padding: 12, borderRadius: 12, background: tint(g.amber, 0.12), border: `2px solid ${tint(g.amber, 0.8)}` }}>
+      <div style={{ fontSize: 13.5, fontWeight: 700, color: g.head }}>Ask: did you have any of these after the medicine?</div>
+      <div style={{ fontSize: 13, color: g.text, lineHeight: 1.5, margin: '6px 0 10px' }}>Swelling of the face or throat, trouble breathing, fainting, itchy bumps within a few hours, blisters or peeling skin, or urgent treatment.</div>
+      <div style={row}>
+        <GhostButton icon="alert-circle" onClick={() => answer('serious')} style={{ padding: '10px 14px' }}>Yes, one or more</GhostButton>
+        <GhostButton icon="check" onClick={() => answer('mild')} style={{ padding: '10px 14px' }}>No, none of these</GhostButton>
+        <GhostButton icon="x" onClick={() => setUnknown(true)} style={{ padding: '10px 14px', color: g.dim }}>Doesn&apos;t know</GhostButton>
+      </div>
+    </div>
+  );
+}
+
+// After "none of these" the sale goes on, with this note.
+export function MildReactionNote({ drug, names, onAnswer }) {
+  return (
+    <div style={{ ...row, marginTop: 12, padding: '10px 12px', borderRadius: 11, background: tint(g.amber, 0.12), border: `1px solid ${tint(g.amber, 0.6)}` }}>
+      <Icon name="alert-circle" size={16} style={{ color: g.amber, flexShrink: 0 }} />
+      <div style={{ flex: '1 1 220px', fontSize: 12.5, color: g.head, lineHeight: 1.45 }}><b>{drug.brand}: allergy to {[...new Set(names.map(baseName))].join(', ')}, mild reaction only.</b> It can be given. Ask the patient to stop it and call if a reaction starts.</div>
+      <GhostButton icon="pencil" onClick={() => onAnswer(names, null)} style={{ padding: '4px 10px', fontSize: 11.5 }}>Change</GhostButton>
     </div>
   );
 }

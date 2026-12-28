@@ -6,7 +6,7 @@ Real patient data waits until every item here is done.
 - [ ] Both co-founders agree the DPIA, then it is signed and dated.
 - [ ] A data protection officer is appointed (Article 11 of the Jordanian law covers sensitive data, which includes health data).
 - [ ] A breach plan covers notifying affected patients within 24 hours and the authority within 72 hours of finding a serious breach (Article 20).
-- [ ] Erasing a patient who has past sales works (planned migration 0020).
+- [ ] Erasing a patient who has past sales works (planned migration 0021).
 - [ ] Old data is deleted automatically at the agreed limits.
 - [ ] Two-step sign-in, a password policy and tested backups are in place.
 - [ ] Test accounts and simple passwords are removed.

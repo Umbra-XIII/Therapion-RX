@@ -13,7 +13,8 @@ import { takeFirst } from '../../lib/batches.js';
 import { refreshInventory } from '../../lib/inventory.js';
 import useLoad from '../../lib/useLoad.js';
 import DosingSchedule from './DosingSchedule.jsx';
-import { AllergyCheck } from './Allergies.jsx';
+import { AllergyCheck, MildReactionNote } from './Allergies.jsx';
+import { withReaction } from '../../lib/allergies.js';
 import { RedWarningPanel, HeldSalesCard, AnswersDueCard } from './RedWarnings.jsx';
 
 const money = (n) => `JD ${n.toFixed(2)}`;
@@ -474,6 +475,9 @@ export default function POS({ session }) {
     }
   };
 
+  // how bad the reaction was, kept with the allergy it is about
+  const saveReaction = (names, reaction) => saveAllergies('listed', allergies.map((a) => (names.includes(a) ? withReaction(a, reaction) : a)));
+
   const totals = useMemo(() => {
     const subtotal = basket.reduce((s, b) => s + b.drug.price * b.qty, 0);
     const gross = basket.reduce((s, b) => s + (b.drug.price - b.drug.cost) * b.qty, 0);
@@ -619,15 +623,16 @@ export default function POS({ session }) {
             discount={discount} setDiscount={setDiscount} totals={totals}
             waitingFor={openWarnings.length > 0 ? 'Decide on the red warning above to finish this sale.' : !mustAsk ? null : patientId === '__new' ? 'Save the new patient above, or choose Walk-in, to finish this sale.' : 'Answer the allergy question above to finish this sale.'}
             onComplete={complete} drugs={drugs} busy={dispensing}
-            warning={warnings.length > 0 && (
-              <RedWarningPanel
+            warning={<>
+              {analysis.mildCross.map((x) => <MildReactionNote key={x.drug.id} drug={x.drug} names={x.cross} onAnswer={saveReaction} />)}
+              {warnings.length > 0 && <RedWarningPanel
                 key={`${patientId}|${held?.id || ''}`} warnings={warnings} cleared={cleared} basket={basket} busy={dispensing}
                 canContinue={canOverrideSafety(session?.role)} defaultName={held?.label || patient?.name || ''} defaultStep={held?.nextStep || ''}
-                onRemove={removeForWarning} onHold={hold}
+                onRemove={removeForWarning} onHold={hold} onReaction={saveReaction}
                 onClear={(a) => { const seconds = secondsSince(Object.keys(a)); setCleared((c) => ({ ...c, ...Object.fromEntries(Object.entries(a).map(([t, v]) => [t, { ...v, seconds }])) })); }}
                 onReopen={(t) => setCleared((c) => { const next = { ...c }; delete next[t]; return next; })}
-              />
-            )}
+              />}
+            </>}
           />
         </div>
         <ClinicalWindow patient={patient} basket={basket} analysis={analysis} />
