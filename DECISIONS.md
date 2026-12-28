@@ -142,3 +142,63 @@ expired medicine.
 | Counted stock per batch differs from the app | Scanning the batch at the sale. |
 | Typing mistakes at receiving | A correction step, limited to the owner or a pharmacist and logged. |
 | Purchase prices differ a lot between deliveries | Keeping the cost per batch. |
+
+---
+
+## 3. Allergies from a list, asked at every sale
+
+**Asked for:** 2026-12-28 by Anas Nweiran. **Status:** Anas tried the first version in a trial file on 2026-12-28 and accepted it.
+**Where it lives:** `supabase/migrations/0019_allergies.sql`, `app/src/lib/allergies.js`,
+`app/src/screens/rx/Allergies.jsx`
+
+### The problem
+
+Allergies were typed freely, so a spelling mistake such as "penicillens" switched the warning off
+without anyone noticing. A sale without a profile (every walk-in, and every sale by delivery staff,
+who cannot see profiles) was never checked. A profile with no allergies said "No known allergies"
+even when nobody had asked.
+
+### What we chose
+
+1. Allergies are chosen from a list: eight drug groups, and every ingredient in the pharmacy's own
+   catalog. Searching a brand finds its ingredient. A misspelled word gets "Did you mean".
+2. Something that is not on the list, such as latex, can be written down. The app says at every sale
+   that it cannot check it. The same notice shows for old misspelled entries, with a one-tap correction.
+3. Every sale without a known answer asks one question, with three answers: **No known allergies**,
+   **Yes, choose**, or **Could not ask**. The sale cannot finish without one. With a profile, the
+   answer is saved there and is not asked again.
+4. An allergy to one medicine warns for the whole group: amoxicillin warns for every penicillin.
+5. The server repeats the check, keeps the answer on the sale, and logs every change to a profile.
+
+### Why
+
+| Choice | Reason |
+|---|---|
+| Three answers | The British guideline on drug allergy uses the same three: drug allergy, none known, unable to ascertain. It also says to check the status with the person before dispensing ([NICE CG183](https://www.nice.org.uk/guidance/cg183/chapter/Recommendations)). |
+| "Could not ask" is allowed | The buyer is not always the patient. Without it, people would tap "No known allergies" to finish the sale, and the record would be false. |
+| The whole group | The product information says so for [penicillins](https://www.medicines.org.uk/emc/product/281/smpc), [cephalosporins](https://www.medicines.org.uk/emc/product/426/smpc), [macrolides](https://www.medicines.org.uk/emc/product/7085/smpc), [quinolones](https://www.medicines.org.uk/emc/product/7257/smpc), [tetracyclines](https://www.medicines.org.uk/emc/product/13082/smpc), [NSAIDs and aspirin](https://www.medicines.org.uk/emc/product/14364/smpc), [sulfonamide antibiotics](https://www.medicines.org.uk/emc/product/6999/smpc) and [ACE inhibitors](https://www.medicines.org.uk/emc/product/10807/smpc). |
+
+### What we did not choose
+
+| Option | Why not |
+|---|---|
+| Free typing with spelling correction only | One missed correction and the warning is off again. |
+| Asking only for some medicines | Someone has to decide which ones, and that list can be wrong. |
+| Showing profiles to delivery staff | They do not need the health data. They get the question instead. |
+| A long hand-made list of allergy rules | Drug knowledge will come from the medical AI with official sources. |
+
+### What we do not know
+
+- The sources are British. The Jordanian product information was not compared.
+- One extra tap for each walk-in has not been timed at a real counter.
+- How bad the reaction was is not recorded.
+- Penicillins and cephalosporins do not warn for each other yet. The guidelines make it depend on how
+  bad the reaction was, and they differ for severe reactions. The next step is to ask for the severity.
+
+### When to change it
+
+| We see | Then consider |
+|---|---|
+| Many sales with "Could not ask" | The question comes at the wrong moment, or takes too long. |
+| Many allergies the app cannot check | Adding them to the list. |
+| The medical AI with official sources is ready | It takes over the matching. The list and the question stay. |

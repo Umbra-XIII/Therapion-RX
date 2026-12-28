@@ -8,11 +8,12 @@ import { patientLabel } from '../../data/patients.js';
 import { canOverrideSafety } from '../../data/perms.js';
 import { analyze, redWarnings, FOOD_LEVEL_COLOR } from '../../lib/safety.js';
 import { recordAudit } from '../../lib/audit.js';
-import { listDrugs, listPatients, createPatient, createSale, completeSaleRpc, isMissingRpc, listHeldSales, holdSale, closeHeldSale, recordRedRemoval, listAnswersDue, answerRedWarning } from '../../lib/db.js';
+import { listDrugs, listPatients, createPatient, createSale, completeSaleRpc, isMissingRpc, listHeldSales, holdSale, closeHeldSale, recordRedRemoval, listAnswersDue, answerRedWarning, setPatientAllergies } from '../../lib/db.js';
 import { takeFirst } from '../../lib/batches.js';
 import { refreshInventory } from '../../lib/inventory.js';
 import useLoad from '../../lib/useLoad.js';
 import DosingSchedule from './DosingSchedule.jsx';
+import { AllergyCheck } from './Allergies.jsx';
 import { RedWarningPanel, HeldSalesCard, AnswersDueCard } from './RedWarnings.jsx';
 
 const money = (n) => `JD ${n.toFixed(2)}`;
@@ -20,18 +21,20 @@ const fieldStyle = { width: '100%', padding: '10px 13px', borderRadius: 11, back
 const labelStyle = { fontSize: 11.5, color: g.dim, fontWeight: 600, marginBottom: 6, letterSpacing: 0.3, display: 'flex', alignItems: 'center', gap: 6 };
 
 /* ---------------- patient ---------------- */
+// what this sale knows about allergies; status: null | 'none' | 'listed' | 'not_asked'
+const NOT_ASKED_YET = { status: null, list: [] };
 const splitList = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
 
-function NewPatientForm({ onSave }) {
+function NewPatientForm({ onSave, drugs }) {
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
   const [sex, setSex] = useState('Female');
   const [pregnant, setPregnant] = useState(false);
   const [trimester, setTrimester] = useState('1st');
-  const [allergies, setAllergies] = useState('');
+  const [asked, setAsked] = useState(NOT_ASKED_YET);
   const [chronic, setChronic] = useState('');
   const [informed, setInformed] = useState(false);
-  const canSave = name.trim() && informed;
+  const canSave = name.trim() && informed && asked.status;
 
   const save = () => {
     if (!canSave) return;
@@ -39,7 +42,7 @@ function NewPatientForm({ onSave }) {
     onSave({
       id, name: name.trim(), age: Number(age) || null, sex: sex === 'Female' ? 'F' : 'M',
       pregnant, trimester: pregnant ? trimester : undefined,
-      allergies: splitList(allergies), chronic: splitList(chronic), meds: [],
+      allergies: asked.list, allergiesAsked: asked.status !== 'not_asked', chronic: splitList(chronic), meds: [],
       tier: null, points: 0, insurance: '—', phone: '—', lastVisit: 'Today',
       notes: [`Privacy notice given at intake (GDPR Art. 13) on ${new Date().toLocaleDateString('en-GB')}.`],
       informed: true,
@@ -58,9 +61,9 @@ function NewPatientForm({ onSave }) {
           <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: g.dim, cursor: 'pointer' }}><input type="checkbox" checked={pregnant} onChange={(e) => setPregnant(e.target.checked)} />Pregnant</label>
           {pregnant && <select value={trimester} onChange={(e) => setTrimester(e.target.value)} style={{ ...inp, padding: '6px 8px', fontSize: 12, width: 'auto', appearance: 'none' }}><option>1st</option><option>2nd</option><option>3rd</option></select>}
         </div>
-        <input placeholder="Allergies (comma separated, e.g. Penicillin)" value={allergies} onChange={(e) => setAllergies(e.target.value)} style={{ ...inp, gridColumn: '1 / -1' }} />
         <input placeholder="Chronic conditions (comma separated)" value={chronic} onChange={(e) => setChronic(e.target.value)} style={{ ...inp, gridColumn: '1 / -1' }} />
       </div>
+      <AllergyCheck {...asked} drugs={drugs} question="Is the patient allergic to any medicine? *" onSave={(status, list) => setAsked({ status, list })} />
       <div style={{ marginTop: 11, padding: '10px 12px', borderRadius: 10, background: g.fill, border: `1px solid ${g.line}` }}>
         <div style={{ fontSize: 10, letterSpacing: 1, color: g.violet, fontWeight: 800, marginBottom: 5, display: 'flex', alignItems: 'center', gap: 5 }}><Icon name="shield-check" size={12} />PRIVACY NOTICE (GDPR Art. 13)</div>
         <div style={{ fontSize: 11, color: g.dim, lineHeight: 1.5 }}>Therapion processes this patient health data (medications, allergies, conditions, pregnancy status) to dispense safely, under Art. 9(2)(h) (provision of health care). Records are kept per pharmacy law (min. 10 years), never sold, and shared only with the patient insurer and staff on a need-to-know basis. The patient can request a copy or erasure of their data at any time via Data Rights in their profile.</div>
@@ -75,7 +78,7 @@ function NewPatientForm({ onSave }) {
   );
 }
 
-function PatientCard({ patientId, setPatientId, patient, patients, onAddPatient }) {
+function PatientCard({ patientId, setPatientId, patient, patients, onAddPatient, drugs, allergyCheck }) {
   return (
     <Card style={{ marginBottom: 14 }}>
       <label style={{ display: 'block' }}>
@@ -86,11 +89,11 @@ function PatientCard({ patientId, setPatientId, patient, patients, onAddPatient 
           {patients.map((p) => <option key={p.id} value={p.id}>{patientLabel(p)}</option>)}
         </select>
       </label>
-      {patientId === '__new' && <NewPatientForm onSave={onAddPatient} />}
+      {patientId === '__new' && <NewPatientForm onSave={onAddPatient} drugs={drugs} />}
+      {patientId !== '__new' && allergyCheck}
       {patient && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginTop: 11 }}>
           {patient.pregnant && <Chip color={g.magenta} icon="baby">Pregnant - {patient.trimester} trimester</Chip>}
-          {patient.allergies.map((a) => <Chip key={a} color={g.red} icon="alert-circle">Allergy: {a}</Chip>)}
           {patient.chronic.map((c) => <Chip key={c} color={g.dim}>{c}</Chip>)}
           <Chip color={g.cyan} icon="credit-card">{patient.insurance}</Chip>
         </div>
@@ -134,7 +137,7 @@ function BatchNote({ drug, qty }) {
   );
 }
 
-function BasketCard({ basket, setQty, removeDrug, addDrug, discount, setDiscount, totals, blocked, warning, onComplete, drugs, busy }) {
+function BasketCard({ basket, setQty, removeDrug, addDrug, discount, setDiscount, totals, waitingFor, warning, onComplete, drugs, busy }) {
   const [q, setQ] = useState('');
   const results = q.trim()
     ? drugs.filter((d) => `${d.brand} ${d.generic} ${d.barcode}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6)
@@ -210,8 +213,8 @@ function BasketCard({ basket, setQty, removeDrug, addDrug, discount, setDiscount
             <span style={{ fontSize: 22, fontWeight: 800, color: g.head }}>{money(totals.total)}</span>
           </div>
 
-          {blocked
-            ? <div style={{ marginTop: 14, fontSize: 12.5, color: g.dim, textAlign: 'center' }}>Decide on the red warning above to finish this sale.</div>
+          {waitingFor
+            ? <div style={{ marginTop: 14, fontSize: 12.5, color: g.dim, textAlign: 'center' }}>{waitingFor}</div>
             : <PrimaryButton icon="check" full onClick={onComplete} disabled={busy} style={{ marginTop: 14 }}>{busy ? 'Dispensing…' : 'Complete dispense'}</PrimaryButton>}
         </div>
       )}
@@ -320,7 +323,7 @@ function ClinicalWindow({ patient, basket, analysis }) {
 
       {analysis.allergy.length > 0 && (
         <AlertCard icon="alert-circle" title="ALLERGY CONTRAINDICATION">
-          {patient.name} is allergic to {analysis.allergy[0].allergy}. The following conflict:
+          {patient?.name || 'This person'} is allergic to {[...new Set(analysis.allergy.map((x) => x.allergy))].join(', ')}. The following conflict:
           <div style={{ marginTop: 8, display: 'grid', gap: 6 }}>
             {analysis.allergy.map((x) => (
               <AlertRow key={x.drug.id}><b style={{ color: g.head }}>{x.drug.brand}</b> — {x.drug.klass}</AlertRow>
@@ -401,6 +404,7 @@ export default function POS({ session }) {
   const [basket, setBasket] = useState([]);
   const [discount, setDiscount] = useState(0);
   const [serverFound, setServerFound] = useState(null); // { basket, patientId, warnings } from a refused sale
+  const [asked, setAsked] = useState(NOT_ASKED_YET); // the allergy answer, when there is no profile that has it
   const [cleared, setCleared] = useState({}); // answered red warnings: { [text]: { answer, emergency, seconds } }
   const seenAt = useRef({}); // when each red warning first showed, to measure the time to a decision
   const [held, setHeld] = useState(null); // the held sale that is open now
@@ -413,11 +417,15 @@ export default function POS({ session }) {
   useEffect(() => { listPatients().then(setPatients).catch((e) => console.error('listPatients failed', e)); }, []);
 
   const patient = patients.find((p) => p.id === patientId) || null;
-  const analysis = useMemo(() => analyze(patient, basket), [patient, basket]);
+  // a profile answers for itself once the person was asked (allergiesAsked is undefined without 0019)
+  const inProfile = Boolean(patient) && (patient.allergies.length > 0 || patient.allergiesAsked !== false);
+  const allergies = inProfile ? patient.allergies : asked.list;
+  const mustAsk = !inProfile && !asked.status;
+  const analysis = useMemo(() => analyze(patient, basket, allergies), [patient, basket, allergies]);
   // the server's list counts only for the exact basket it was given; any change is checked again
   const warnings = useMemo(
-    () => (serverFound?.basket === basket && serverFound.patientId === patientId ? serverFound.warnings : redWarnings(analysis)),
-    [serverFound, basket, patientId, analysis],
+    () => (serverFound?.basket === basket && serverFound.patientId === patientId && serverFound.allergies === allergies ? serverFound.warnings : redWarnings(analysis)),
+    [serverFound, basket, patientId, allergies, analysis],
   );
   const openWarnings = warnings.filter((w) => !cleared[w.text]);
   // a warning that went away starts from zero if it comes back
@@ -428,9 +436,12 @@ export default function POS({ session }) {
   };
 
   // an answer belongs to one patient, so choosing another patient clears it
-  const choosePatient = (id) => { setPatientId(id); setCleared({}); seenAt.current = {}; };
+  const choosePatient = (id) => { setPatientId(id); setAsked(NOT_ASKED_YET); setCleared({}); seenAt.current = {}; };
+  // a sale on hold can belong to a patient this user cannot see (delivery staff): the server still checks the profile
+  const saleFor = patientId && patientId !== '__new' ? patientId : null;
+  const told = inProfile ? {} : { allergyStatus: asked.status, allergies: asked.status === 'listed' ? asked.list : null };
   const saleItems = basket.map((b) => ({ drug_id: b.drug.id, qty: b.qty }));
-  const resetSale = () => { setBasket([]); setDiscount(0); setCleared({}); setServerFound(null); setHeld(null); seenAt.current = {}; };
+  const resetSale = () => { setBasket([]); setDiscount(0); setAsked(NOT_ASKED_YET); setCleared({}); setServerFound(null); setHeld(null); seenAt.current = {}; };
 
   const addPatient = async (p) => {
     let saved;
@@ -445,6 +456,22 @@ export default function POS({ session }) {
     choosePatient(saved.id);
     recordAudit({ act: 'New patient intake (Art. 13)', risk: 'ok', detail: `${saved.name} · ${saved.id} · privacy notice given` });
     flash(`New patient ${saved.name} added · safety engine live.`);
+  };
+
+  // with a profile the answer is kept there, so it is asked once; "could not ask" counts for this sale only
+  const saveAllergies = async (status, list) => {
+    if (!patient || status === 'not_asked' || !status) { setAsked({ status, list }); return true; }
+    try {
+      const r = await setPatientAllergies(patient.id, list);
+      if (!r?.ok) { flash(`Not saved — ${r?.msg || 'the request was refused.'}`, true); return false; }
+      setPatients((rows) => rows.map((p) => (p.id === patient.id ? { ...p, allergies: r.allergies, allergiesAsked: true } : p)));
+      setAsked(NOT_ASKED_YET);
+      return true;
+    } catch (e) {
+      console.error('setPatientAllergies failed', e);
+      flash(isMissingRpc(e) ? 'Changing allergies needs migration 0019.' : `Not saved — ${e.message || 'request failed'}.`, true);
+      return false;
+    }
   };
 
   const totals = useMemo(() => {
@@ -463,7 +490,7 @@ export default function POS({ session }) {
   const removeForWarning = (drugId) => {
     const texts = openWarnings.filter((w) => w.drugIds.includes(drugId)).map((w) => w.text);
     // the record must not slow down the counter, so the screen does not wait for it
-    recordRedRemoval({ items: saleItems, drugId, patientId: patient?.id ?? null, seconds: secondsSince(texts) })
+    recordRedRemoval({ items: saleItems, drugId, patientId: saleFor, seconds: secondsSince(texts), allergies: told.allergies })
       .catch((e) => { if (!isMissingRpc(e)) console.error('recordRedRemoval failed', e); });
     removeDrug(drugId);
   };
@@ -472,7 +499,7 @@ export default function POS({ session }) {
     if (dispensing) return;
     setDispensing(true);
     try {
-      const r = await holdSale({ id: held?.id ?? null, items: saleItems, patientId: patient?.id ?? null, label, nextStep, discountPct: discount, seconds: secondsSince(openWarnings.map((w) => w.text)) });
+      const r = await holdSale({ id: held?.id ?? null, items: saleItems, patientId: saleFor, ...told, label, nextStep, discountPct: discount, seconds: secondsSince(openWarnings.map((w) => w.text)) });
       if (!r?.ok) { flash(`Not held — ${r?.msg || 'the request was refused.'}`, true); return; }
       resetSale(); setPatientId('');
       loadHeld();
@@ -490,6 +517,7 @@ export default function POS({ session }) {
     const lines = h.items.map((it) => ({ drug: drugs.find((d) => d.id === it.drug_id), qty: it.qty })).filter((l) => l.drug);
     resetSale();
     setPatientId(h.patientId || ''); setBasket(lines); setDiscount(h.discount); setHeld(h);
+    if (h.allergyStatus) setAsked({ status: h.allergyStatus, list: h.allergies });
   };
 
   const cancelHeld = async (h) => {
@@ -519,9 +547,9 @@ export default function POS({ session }) {
   // reason shown. Until migration 0013 is applied, falls back to the legacy
   // non-atomic path so the counter keeps working.
   const complete = async () => {
-    if (dispensing || basket.length === 0 || openWarnings.length > 0) return;
+    if (dispensing || basket.length === 0 || openWarnings.length > 0 || mustAsk) return;
     const tx = 'TX-' + Math.floor(10000 + Math.random() * 89999);
-    const patientLabel = patient ? patient.name : 'Walk-in (no profile)';
+    const patientLabel = patient ? patient.name : (saleFor && held?.label) || 'Walk-in (no profile)';
     const payment = patient?.insurance && patient.insurance !== '—' ? `Insurance · ${patient.insurance}` : 'Cash';
     const isOverride = warnings.length > 0;
     const alerts = isOverride ? warnings.map((w) => w.text) : null;
@@ -533,7 +561,7 @@ export default function POS({ session }) {
       let r;
       try {
         r = await completeSaleRpc({
-          tx, patientId: patient?.id ?? null, patientLabel, discountPct: discount, payment,
+          tx, patientId: saleFor, patientLabel, discountPct: discount, payment, ...told,
           items: saleItems, override: isOverride, alerts, answers,
         });
       } catch (e) {
@@ -551,7 +579,7 @@ export default function POS({ session }) {
         });
         r = { ok: true };
       }
-      if (r?.blocked) setServerFound({ basket, patientId, warnings: r.warnings.map((w) => ({ kind: w.kind, text: w.text, effect: w.effect, drugIds: w.drug_ids || [] })) });
+      if (r?.blocked) setServerFound({ basket, patientId, allergies, warnings: r.warnings.map((w) => ({ kind: w.kind, text: w.text, effect: w.effect, drugIds: w.drug_ids || [] })) });
       if (!r?.ok) { flash(`Not dispensed — ${r?.msg || 'the sale was rejected.'}`, true); return; }
       flash(`Dispensed · ${tx} · ${itemWord} · ${money(totals.total)}${legacy ? ' — apply migration 0013 so dispensing also moves shelf stock' : ' · stock + audit updated'}`, legacy);
       if (held) await closeHeldSale(held.id).catch((e) => console.error('closeHeldSale failed', e));
@@ -578,10 +606,18 @@ export default function POS({ session }) {
             rows={heldSales} openId={held?.id} onOpen={openHeld} onCancel={cancelHeld}
             drugName={(id) => drugs.find((d) => d.id === id)?.brand || id} patientName={(id) => patients.find((p) => p.id === id)?.name}
           />
-          <PatientCard patientId={patientId} setPatientId={choosePatient} patient={patient} patients={patients} onAddPatient={addPatient} />
+          <PatientCard patientId={patientId} setPatientId={choosePatient} patient={patient} patients={patients} onAddPatient={addPatient} drugs={drugs}
+            allergyCheck={(
+              <AllergyCheck
+                key={`${patientId}|${held?.id || ''}`} drugs={drugs} onSave={saveAllergies} urgent={basket.length > 0}
+                status={inProfile ? (patient.allergies.length ? 'listed' : 'none') : asked.status} list={allergies}
+              />
+            )}
+          />
           <BasketCard
             basket={basket} setQty={setQty} removeDrug={removeDrug} addDrug={addDrug}
-            discount={discount} setDiscount={setDiscount} totals={totals} blocked={openWarnings.length > 0}
+            discount={discount} setDiscount={setDiscount} totals={totals}
+            waitingFor={openWarnings.length > 0 ? 'Decide on the red warning above to finish this sale.' : !mustAsk ? null : patientId === '__new' ? 'Save the new patient above, or choose Walk-in, to finish this sale.' : 'Answer the allergy question above to finish this sale.'}
             onComplete={complete} drugs={drugs} busy={dispensing}
             warning={warnings.length > 0 && (
               <RedWarningPanel

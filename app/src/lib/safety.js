@@ -1,8 +1,10 @@
 // Rx-AI safety engine. Given a patient (or null walk-in) and a basket of
-// { drug, qty }, returns the clinical findings the POS clinical window renders.
+// { drug, qty }, plus the allergies known for this sale (from the profile, or
+// asked at the counter), returns the clinical findings the POS clinical window renders.
 // Hard blocks (pregnancy / allergy / expired / Major DDI) gate dispensing.
 import { pregColor } from '../data/drugs.js';
 import { g } from '../theme.js';
+import { allergyHits } from './allergies.js';
 
 // Classify a drug's free-text food note into a counselling flag.
 export function foodFlag(food) {
@@ -17,7 +19,7 @@ export function foodFlag(food) {
 }
 export const FOOD_LEVEL_COLOR = { danger: g.red, warn: g.amber, info: g.cyan };
 
-export function analyze(patient, basket) {
+export function analyze(patient, basket, allergies = patient?.allergies || []) {
   const items = basket.filter((b) => b.qty > 0);
 
   // pregnancy contraindications (hard block)
@@ -25,14 +27,10 @@ export function analyze(patient, basket) {
     ? items.filter((it) => pregColor(it.drug.preg) === g.red).map((it) => ({ drug: it.drug }))
     : [];
 
-  // allergy (hard block): allergy keyword vs drug class
-  const allergy = [];
-  for (const al of patient?.allergies || []) {
-    const key = al.toLowerCase().replace(/s$/, '');
-    for (const it of items) {
-      if (it.drug.klass.toLowerCase().includes(key)) allergy.push({ drug: it.drug, allergy: al });
-    }
-  }
+  // allergy (hard block): same ingredient or same group; one warning per drug
+  const allergy = items
+    .map((it) => ({ drug: it.drug, allergy: [...new Set(allergies)].filter((a) => allergyHits(a, it.drug)).sort().join(', ') }))
+    .filter((x) => x.allergy);
 
   // expired stock (hard block for every role): the shelf holds nothing in date
   const expired = items.filter((it) => it.drug.shelfExpired).map((it) => ({ drug: it.drug }));
@@ -68,7 +66,7 @@ export function analyze(patient, basket) {
 }
 
 // The red warnings, one entry each: { kind, text, effect, drugIds }. `text` and
-// its spelling must match sale_red_warnings() in migration 0018, because the
+// its spelling must match sale_red_warnings() in migration 0019, because the
 // answers are matched to the server's warnings by `text`.
 // Why red warnings work the way they do: DECISIONS.md, entry 1.
 export function redWarnings(a) {

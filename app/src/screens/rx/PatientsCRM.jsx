@@ -5,8 +5,9 @@ import { Chip, GhostButton } from '../../components/atoms.jsx';
 import { Card, CardHeader, KpiTile, RetryNotice } from '../../components/ui.jsx';
 import { TIER_COLOR, loyaltyMembers } from '../../data/crm.js';
 import { recordAudit } from '../../lib/audit.js';
-import { listPatients, erasePatient as erasePatientDb, listCampaigns } from '../../lib/db.js';
+import { listPatients, erasePatient as erasePatientDb, listCampaigns, listDrugs, setPatientAllergies, isMissingRpc } from '../../lib/db.js';
 import useLoad from '../../lib/useLoad.js';
+import { AllergyCheck } from './Allergies.jsx';
 
 const initialOf = (name) => name.trim().charAt(0).toUpperCase();
 const avatarGrad = (p) => (p.pregnant ? g.gHot : g.gViolet);
@@ -58,7 +59,7 @@ function NotesCard({ p }) {
   );
 }
 
-function PatientDetail({ p, onExport, onErase, confirmErase, setConfirmErase }) {
+function PatientDetail({ p, drugs, onAllergies, onExport, onErase, confirmErase, setConfirmErase }) {
   return (
     <div>
       <Card variant="kpi" style={{ marginBottom: 14 }}>
@@ -99,10 +100,12 @@ function PatientDetail({ p, onExport, onErase, confirmErase, setConfirmErase }) 
               <Icon name="baby" size={12} />Pregnant · {p.trimester} trimester
             </span>
           )}
-          {p.allergies.map((a) => <Chip key={a} color={g.red} icon="alert-circle">Allergy: {a}</Chip>)}
-          {p.allergies.length === 0 && <Chip color={g.green}>No known allergies</Chip>}
           {p.chronic.map((c) => <Chip key={c} color={g.dim}>{c}</Chip>)}
         </div>
+        <AllergyCheck
+          key={p.id} drugs={drugs} canSkip={false} question="Nobody has asked about allergies yet. Is the patient allergic to any medicine?"
+          status={p.allergies.length ? 'listed' : p.allergiesAsked === false ? null : 'none'} list={p.allergies} onSave={(status, list) => onAllergies(p, list)}
+        />
       </Card>
 
       <div className="two-col">
@@ -169,6 +172,7 @@ function CrmLoyalty({ patients, campaigns }) {
 /* ---- screen ---- */
 export default function PatientsCRM() {
   const { data: patients, setData: setPatients, loading, error, retry: load } = useLoad(listPatients, []);
+  const { data: drugs } = useLoad(listDrugs, []);
   const [campaigns, setCampaigns] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [confirmErase, setConfirmErase] = useState(false);
@@ -191,6 +195,20 @@ export default function PatientsCRM() {
     URL.revokeObjectURL(url);
     recordAudit({ act: 'Data export (Art. 15/20)', risk: 'ok', patient: p.name });
     flash(`Exported ${p.name}'s record · therapion-patient-${p.id}.json`);
+  };
+
+  const saveAllergies = async (p, list) => {
+    try {
+      const r = await setPatientAllergies(p.id, list);
+      if (!r?.ok) { flash(`Not saved: ${r?.msg || 'the request was refused.'}`); return false; }
+      setPatients(patients.map((x) => (x.id === p.id ? { ...x, allergies: r.allergies, allergiesAsked: true } : x)));
+      flash(`Allergies saved for ${p.name}.`);
+      return true;
+    } catch (e) {
+      console.error('setPatientAllergies failed', e);
+      flash(isMissingRpc(e) ? 'Changing allergies needs migration 0019.' : `Not saved: ${e.message || 'request failed'}.`);
+      return false;
+    }
   };
 
   const erasePatient = async (p) => {
@@ -219,7 +237,7 @@ export default function PatientsCRM() {
           <div style={{ display: 'grid', gap: 8, maxHeight: 'calc(100vh - 240px)', overflowY: 'auto', paddingRight: 4, alignContent: 'start' }}>
             {patients.map((p) => <PatientRow key={p.id} p={p} selected={p.id === activeId} onSelect={() => { setSelectedId(p.id); setConfirmErase(false); }} />)}
           </div>
-          <PatientDetail p={patient} onExport={() => exportPatient(patient)} onErase={() => erasePatient(patient)} confirmErase={confirmErase} setConfirmErase={setConfirmErase} />
+          <PatientDetail p={patient} drugs={drugs} onAllergies={saveAllergies} onExport={() => exportPatient(patient)} onErase={() => erasePatient(patient)} confirmErase={confirmErase} setConfirmErase={setConfirmErase} />
         </div>
       ) : (
         <Card><div style={{ color: g.faint, padding: '8px 0' }}>{loading ? 'Loading patients…' : 'No patient profiles yet — add one from Point of Sale.'}</div></Card>

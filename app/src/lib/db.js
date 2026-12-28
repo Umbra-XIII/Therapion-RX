@@ -264,6 +264,8 @@ function mapPatient(row) {
     pregnant: row.pregnant,
     trimester: row.trimester ?? undefined,
     allergies: row.allergies ?? [],
+    // undefined until migration 0019 is applied: then the profile counts as asked, as before
+    allergiesAsked: 'allergies_asked_at' in row ? row.allergies_asked_at != null : undefined,
     chronic: row.chronic ?? [],
     notes: row.notes ?? [],
     lastVisit: row.last_visit,
@@ -287,33 +289,38 @@ export async function listPatients() {
 export async function createPatient(p) {
   const sb = requireSupabase();
   const pharmacy = await currentPharmacyId(sb);
-  const row = unwrap(
-    await sb
-      .from('patients')
-      .insert({
-        pharmacy_id: pharmacy,
-        id: p.id,
-        name: p.name,
-        age: p.age,
-        sex: p.sex,
-        weight_kg: p.weightKg ?? null,
-        phone: p.phone ?? null,
-        tier: p.tier ?? null,
-        points: p.points ?? 0,
-        insurance: p.insurance ?? null,
-        pregnant: !!p.pregnant,
-        trimester: p.trimester ?? null,
-        allergies: p.allergies ?? [],
-        chronic: p.chronic ?? [],
-        notes: p.notes ?? [],
-        last_visit: p.lastVisit ?? null,
-        privacy_notice_given: !!p.informed,
-        privacy_notice_at: p.informed ? new Date().toISOString() : null,
-      })
-      .select()
-      .single()
-  );
-  return mapPatient(row);
+  const fields = {
+    pharmacy_id: pharmacy,
+    id: p.id,
+    name: p.name,
+    age: p.age,
+    sex: p.sex,
+    weight_kg: p.weightKg ?? null,
+    phone: p.phone ?? null,
+    tier: p.tier ?? null,
+    points: p.points ?? 0,
+    insurance: p.insurance ?? null,
+    pregnant: !!p.pregnant,
+    trimester: p.trimester ?? null,
+    allergies: p.allergies ?? [],
+    chronic: p.chronic ?? [],
+    notes: p.notes ?? [],
+    last_visit: p.lastVisit ?? null,
+    privacy_notice_given: !!p.informed,
+    privacy_notice_at: p.informed ? new Date().toISOString() : null,
+  };
+  const insert = async (row) => unwrap(await sb.from('patients').insert(row).select().single());
+  try {
+    return mapPatient(await insert({ ...fields, allergies_asked_at: p.allergiesAsked ? new Date().toISOString() : null }));
+  } catch (e) {
+    if (e?.code !== 'PGRST204') throw e; // 0019 not applied yet: there is no such column
+    return mapPatient(await insert(fields));
+  }
+}
+
+// Saves the list and that the person was asked; the server logs the change (migration 0019).
+export async function setPatientAllergies(id, allergies) {
+  return unwrap(await requireSupabase().rpc('set_patient_allergies', { p_patient_id: id, p_allergies: allergies }));
 }
 
 // Live patient count for the Dashboard "Total customers" KPI (HEAD count, no rows).
@@ -351,7 +358,7 @@ async function currentPharmacyId(sb) {
 // are read from `drugs` server-side, so the client's prices are never trusted.
 // Returns { ok, sale_id, tx, total, ... } or { ok:false, msg }.
 // ============================================================================
-export async function completeSaleRpc({ tx, patientId = null, patientLabel = null, discountPct = 0, payment = null, items = [], override = false, alerts = null, answers = null }) {
+export async function completeSaleRpc({ tx, patientId = null, patientLabel = null, discountPct = 0, payment = null, items = [], override = false, alerts = null, answers = null, allergyStatus = null, allergies = null }) {
   const sb = requireSupabase();
   const args = {
     p_tx: tx,
@@ -363,6 +370,11 @@ export async function completeSaleRpc({ tx, patientId = null, patientLabel = nul
     p_override: override,
     p_alerts: alerts,
   };
+  try {
+    return unwrap(await sb.rpc('complete_sale', { ...args, p_answers: answers, p_allergy_status: allergyStatus, p_allergies: allergies }));
+  } catch (e) {
+    if (!isMissingRpc(e)) throw e; // 0019 not applied yet: the older forms below
+  }
   if (!override) return unwrap(await sb.rpc('complete_sale', args));
   try {
     return unwrap(await sb.rpc('complete_sale', { ...args, p_answers: answers }));
@@ -374,6 +386,15 @@ export async function completeSaleRpc({ tx, patientId = null, patientLabel = nul
 }
 
 const answersText = (answers) => Object.values(answers || {}).map((a) => a.answer || 'Emergency, no answer yet').join(' / ');
+
+// Sends the arguments that 0019 added, and leaves them out on a database without it.
+async function rpcWith(name, args, added) {
+  const sb = requireSupabase();
+  try { return unwrap(await sb.rpc(name, { ...args, ...added })); } catch (e) {
+    if (!isMissingRpc(e)) throw e;
+    return unwrap(await sb.rpc(name, args));
+  }
+}
 
 // Red warnings and held sales (migration 0017). The reads return an empty list
 // until the migration is applied.
@@ -389,24 +410,25 @@ export async function listHeldSales() {
   return rows.map((r) => ({
     id: r.id, patientId: r.patient_id, label: r.label, items: r.items || [], discount: Number(r.discount_pct) || 0,
     warnings: r.warnings || [], nextStep: r.next_step, heldBy: r.held_by, at: r.created_at,
+    allergyStatus: r.allergy_status ?? null, allergies: r.allergies || [],
   }));
 }
 
-export async function holdSale({ id = null, patientId = null, label = null, nextStep = null, discountPct = 0, seconds = null, items }) {
-  return unwrap(await requireSupabase().rpc('hold_sale', {
+export async function holdSale({ id = null, patientId = null, label = null, nextStep = null, discountPct = 0, seconds = null, items, allergyStatus = null, allergies = null }) {
+  return rpcWith('hold_sale', {
     p_items: items, p_patient_id: patientId, p_label: label, p_next_step: nextStep,
     p_discount_pct: discountPct, p_seconds: seconds, p_id: id,
-  }));
+  }, { p_allergy_status: allergyStatus, p_allergies: allergies });
 }
 
 export async function closeHeldSale(id, cancelled = false) {
   return unwrap(await requireSupabase().rpc('close_held_sale', { p_id: id, p_cancelled: cancelled }));
 }
 
-export async function recordRedRemoval({ items, drugId, patientId = null, seconds = null }) {
-  return unwrap(await requireSupabase().rpc('record_red_removal', {
+export async function recordRedRemoval({ items, drugId, patientId = null, seconds = null, allergies = null }) {
+  return rpcWith('record_red_removal', {
     p_items: items, p_drug_id: drugId, p_patient_id: patientId, p_seconds: seconds,
-  }));
+  }, { p_allergies: allergies });
 }
 
 export async function listAnswersDue() {
