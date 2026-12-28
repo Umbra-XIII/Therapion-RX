@@ -1,6 +1,19 @@
 # Therapion prototype — change batch (started 2026-06-13)
 
-## >>> RESUME / NEXT STEP (updated 2026-12-28)  —  ▶▶ Project lead: Anas Nweiran (`Umbra-XIII`). Therapion is owned by Anas Nweiran and his co-founder. Repo: `Umbra-XIII/Therapion-RX` (private). Audit 2026-12-23: install, lint, build, npm audit (0 issues) and dev server all pass. Anas and the co-founder are both Owners of the Supabase organization and both have Owner logins in the app. Migrations 0001–0017 applied. Audit 2026-12-26 done; its problems are being fixed one by one. Problem 1 (red warnings: Remove, Hold or Continue; migration 0017) was tried and accepted by Anas on 2026-12-28; it is in the repo and 0017 is on the live database. Anas signed in on the live app as owner on 2026-12-28 and approved the warning on the cash screen; no Remove, Hold or Continue has been recorded on the live database yet. The reasons for the design are in `DECISIONS.md`. Still open: patient-erasure defect (fix = migration 0018, awaiting approval), a signed-in Settings save test, Academy screens not checked. The 7-point document review is complete and uploaded. Before real patient data: `compliance/Before-Real-Patients.md`. Next migration = 0018. Next: the remaining audit problems, then the first feature Anas authorizes (candidates: purchase requests/orders, Ph Mall, Ph Business) ◀◀
+## >>> RESUME / NEXT STEP (updated 2026-12-28)  —  ▶▶ Project lead: Anas Nweiran (`Umbra-XIII`). Therapion is owned by Anas Nweiran and his co-founder. Repo: `Umbra-XIII/Therapion-RX` (private). Audit 2026-12-23: install, lint, build, npm audit (0 issues) and dev server all pass. Anas and the co-founder are both Owners of the Supabase organization and both have Owner logins in the app. Migrations 0001–0017 applied. Audit 2026-12-26 done; its problems are being fixed one by one. Problem 1 (red warnings: Remove, Hold or Continue; migration 0017) was tried and accepted by Anas on 2026-12-28; it is in the repo and 0017 is on the live database. Anas signed in on the live app as owner on 2026-12-28 and approved the warning on the cash screen; Remove was then used on the live database and recorded correctly; Hold and Continue have not been used there yet. The reasons for the design are in `DECISIONS.md`. Stock per batch and the block on expired medicine (migration 0018, `DECISIONS.md` entry 2) are built and tested on a copy, waiting for Anas to try them; 0018 is NOT on the live database. Still open: patient-erasure defect (fix = migration 0019, awaiting approval), a signed-in Settings save test, Academy screens not checked. The 7-point document review is complete and uploaded. Before real patient data: `compliance/Before-Real-Patients.md`. Next migration = 0019. Next: the remaining audit problems, then the first feature Anas authorizes (candidates: purchase requests/orders, Ph Mall, Ph Business) ◀◀
+- **Stock per batch, no sale of expired medicine (2026-12-28, Claude Opus 5.6):** asked for by Anas.
+  Every batch is its own line under its drug (`drug_batches`), with expiry, quantities, supplier and
+  receiving date; receiving asks for batch and expiry; dispatch and sales take the batch that expires
+  first, and `sale_items` keeps the batch; write-off now removes the stock (before, it removed
+  nothing). Expired stock is refused for every role. `drugs` keeps the totals through a trigger, and
+  signed-in users can no longer write the stock columns directly. Also fixed: the decision timer now
+  restarts when a removed drug is scanned again; an older notice no longer hides a newer one in
+  Inventory. Tested on a local Postgres copy: owner, pharmacist, assistant and delivery, a second
+  pharmacy (sees nothing), four sales at once on the last units, 0018 run twice; and in the browser
+  with and without 0018. Lint 0, build green. When 0018 goes live, the 7 trial drugs that are past
+  their expiry cannot be sold until a new batch is received and dispatched. Receiving in an older copy
+  of the app stops working then, because it does not send an expiry. The unused TRUNCATE right on
+  `sales`/`sale_items` moves to 0019.
 - **Red warnings: Remove, Hold or Continue (2026-12-28, Claude Opus 5.6):** decided by Anas after a
   research review; the reasons, the rejected options and the signs for changing it are in
   `DECISIONS.md` entry 1. The warning shows in the basket at the scan. Remove is one tap; Hold saves
@@ -18,7 +31,7 @@
   reads returned 200. NOT yet tested on the live database: recording a Remove, Hold or Continue.
   Found (not fixed): the live patient's allergy is typed "penicillens", which does not match
   "Penicillin", so no allergy warning shows (audit 1.1). Signed-in users also hold the unused
-  TRUNCATE right on `sales`/`sale_items` (the app cannot call it); remove it in 0018.
+  TRUNCATE right on `sales`/`sale_items` (the app cannot call it); remove it in 0019.
 - **Red-warning lock (2026-12-26, Claude Opus 5.6):** rule from Anas: only the owner or a pharmacist
   may continue a sale after a red safety warning, with a typed reason. Migration
   `0017_red_warning_lock.sql` makes `complete_sale` work out the red warnings itself, refuse the sale

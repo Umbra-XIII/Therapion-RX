@@ -11,6 +11,6 @@ export const SUPPLIER_INFO = {
 export const INSPECTION_CHECKS = [
   { key: 'temp', label: 'Temperature within 15–25°C (cold-chain intact)' },
   { key: 'pack', label: 'Packaging intact — no damage or tampering' },
-  { key: 'expiry', label: 'Remaining shelf life > 12 months on receipt' },
+  { key: 'expiry', label: 'Remaining shelf life > 12 months on receipt', auto: true }, // worked out from the expiry date
   { key: 'docs', label: 'Delivery note / PO and batch numbers match' },
 ];

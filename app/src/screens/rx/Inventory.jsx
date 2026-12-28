@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { g, tint } from '../../theme.js';
 import Icon from '../../components/Icon.jsx';
 import { Chip, GhostButton, PrimaryButton, IconTile } from '../../components/atoms.jsx';
 import { Card, CardHeader, StatusBadge } from '../../components/ui.jsx';
 import { INSPECTION_CHECKS } from '../../data/inventory.js';
-import { useInventory, refreshInventory, dispatchStock, receiveStock, disposeStock, expiryStatus, stockStatus, storageOf, monthsToExpiry } from '../../lib/inventory.js';
+import { useInventory, refreshInventory, dispatchStock, receiveStock, disposeStock, expiryStatus, stockStatus, storageOf, monthsToExpiry, batchLines } from '../../lib/inventory.js';
+import { isExpired, parseExpiry, takeFirst } from '../../lib/batches.js';
 
 const EXP_COLOR = { EXPIRED: g.red, '< 1 MONTH': g.orange, '< 3 MONTHS': g.amber, OK: g.green };
 const STATUS_COLOR = { OUT: g.red, LOW: g.amber, OK: g.green };
@@ -29,32 +30,50 @@ function GdspNote({ children }) {
   );
 }
 
-/* ---------- All stock ---------- */
+/* ---------- All stock: a drug, and one line under it for each batch ---------- */
 function AllStock({ inv }) {
-  const rows = [...inv].sort((a, b) => monthsToExpiry(a.expiry) - monthsToExpiry(b.expiry));
+  const first = (d) => d.batches[0]?.expiry || '9999';
+  const rows = [...inv].sort((a, b) => first(a).localeCompare(first(b)));
   return (
     <Card>
-      <CardHeader icon="boxes" eyebrow="GDSP · FEFO" title="All stock" right={<Chip color={g.violet}>{inv.length} SKUs</Chip>} />
-      <GdspNote>Sorted earliest-expiry first (<b>FEFO</b>). Expired batches are quarantined and excluded from dispatch.</GdspNote>
+      <CardHeader icon="boxes" eyebrow="GDSP · FEFO" title="All stock" right={<Chip color={g.violet}>{inv.length} SKUs · {batchLines(inv).length} batches</Chip>} />
+      <GdspNote>Every batch has its own line under its drug, earliest expiry first (<b>FEFO</b>). The drug&apos;s own numbers count in-date stock only: expired batches can&apos;t be sold or dispatched.</GdspNote>
       <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
-          <thead><tr><th style={th}>Drug</th><th style={th}>Batch</th><th style={th}>Storage</th><th style={th}>Expiry</th><th style={th}>Shelf</th><th style={th}>WH</th><th style={th}>Total</th><th style={th}>Min</th><th style={th}>Status</th></tr></thead>
+        <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 820 }}>
+          <thead><tr><th style={th}>Drug / batch</th><th style={th}>Expiry</th><th style={th}>Received</th><th style={th}>Supplier</th><th style={th}>Shelf</th><th style={th}>WH</th><th style={th}>Quarantine</th><th style={th}>Min</th><th style={th}>Status</th></tr></thead>
           <tbody>
             {rows.map((d) => {
-              const es = expiryStatus(d.expiry);
               const ss = stockStatus(d);
               return (
-                <tr key={d.id}>
-                  <td style={{ ...td, color: g.head, fontWeight: 700 }}>{d.brand} <span style={{ color: g.faint, fontWeight: 400 }}>{d.strength}</span></td>
-                  <td style={{ ...td, color: g.dim }}>{d.batch}</td>
-                  <td style={{ ...td, color: g.faint, fontSize: 11 }}>{storageOf(d)}</td>
-                  <td style={td}><StatusBadge color={EXP_COLOR[es]}>{d.expiry}{es !== 'OK' ? ` · ${es}` : ''}</StatusBadge></td>
-                  <td style={{ ...td, fontWeight: 700, color: g.head }}>{d.shelfQty}</td>
-                  <td style={{ ...td, fontWeight: 700, color: g.cyan }}>{d.whQty}</td>
-                  <td style={td}>{d.shelfQty + d.whQty}</td>
-                  <td style={{ ...td, color: g.faint }}>{d.min}</td>
-                  <td style={td}><StatusBadge color={STATUS_COLOR[ss]}>{ss}</StatusBadge></td>
-                </tr>
+                <Fragment key={d.id}>
+                  <tr style={{ background: g.fill }}>
+                    <td colSpan={4} style={{ ...td, color: g.head, fontWeight: 700 }}>{d.brand} <span style={{ color: g.faint, fontWeight: 400 }}>{d.strength} · {storageOf(d)}</span></td>
+                    <td style={{ ...td, fontWeight: 800, color: g.head }}>{d.shelfQty}</td>
+                    <td style={{ ...td, fontWeight: 800, color: g.cyan }}>{d.whQty}</td>
+                    <td style={{ ...td, color: d.quarantined ? g.amber : g.faint }}>{d.quarantined || '—'}</td>
+                    <td style={{ ...td, color: g.faint }}>{d.min}</td>
+                    <td style={td}><StatusBadge color={STATUS_COLOR[ss]}>{ss}</StatusBadge></td>
+                  </tr>
+                  {d.batches.map((b) => {
+                    const es = expiryStatus(b.expiry);
+                    const dead = es === 'EXPIRED';
+                    const next = !dead && b.batch === d.batch && b.shelfQty > 0;
+                    return (
+                      <tr key={b.batch}>
+                        <td style={{ ...td, paddingLeft: 26, color: g.text }}>Batch <b>{b.batch}</b>{next && <span style={{ color: g.green, fontSize: 11, fontWeight: 700 }}> · sold next</span>}</td>
+                        <td style={td}><StatusBadge color={EXP_COLOR[es]}>{b.expiry}{es !== 'OK' ? ` · ${es}` : ''}</StatusBadge></td>
+                        <td style={{ ...td, color: g.faint, fontSize: 11.5 }}>{b.receivedAt ? new Date(b.receivedAt).toLocaleDateString('en-GB') : 'opening stock'}</td>
+                        <td style={{ ...td, color: g.faint, fontSize: 11.5 }}>{b.supplier || d.supplier || '—'}</td>
+                        <td style={{ ...td, color: dead ? g.red : g.text }}>{b.shelfQty}</td>
+                        <td style={{ ...td, color: dead ? g.red : g.text }}>{b.whQty}</td>
+                        <td style={{ ...td, color: b.quarantined ? g.amber : g.faint }}>{b.quarantined || '—'}</td>
+                        <td style={td} />
+                        <td style={{ ...td, color: g.red, fontSize: 11.5, fontWeight: 700 }}>{dead ? 'Not for sale' : ''}</td>
+                      </tr>
+                    );
+                  })}
+                  {d.batches.length === 0 && <tr><td colSpan={9} style={{ ...td, paddingLeft: 26, color: g.faint }}>No stock. Receive a batch to add a line.</td></tr>}
+                </Fragment>
               );
             })}
           </tbody>
@@ -73,28 +92,33 @@ function Dispatch({ inv, who, flash }) {
     const r = await dispatchStock({ id: d.id, qty: n, qaBy: who });
     if (!r.ok) { flash(r.msg, true); return; }
     setQ(d.id, '');
-    flash(`Dispatched ${r.moved} × ${d.brand} (WH → shelf). QA: ${who}.`);
+    const from = (r.batches || []).map((b) => `${b.qty} from batch ${b.batch}`).join(', ');
+    flash(`Dispatched ${r.moved} × ${d.brand} (WH → shelf)${from ? `: ${from}` : ''}. QA: ${who}.`);
   };
   return (
     <Card>
       <CardHeader icon="arrow-right-left" eyebrow="WAREHOUSE → PHARMACY" title="Dispatch stock" />
-      <GdspNote>Moves units from warehouse to the pharmacy shelf and decrements WH live. <b>FEFO</b>: dispatch the earliest-expiry batch first. Expired stock is quarantined (dispatch blocked). Every move is QA-signed and written to the audit log.</GdspNote>
+      <GdspNote>Moves units from warehouse to the pharmacy shelf and decrements WH live. <b>FEFO</b>: the batch that expires first goes first, and the list shows which one to take. Expired batches can&apos;t be dispatched. Every move is QA-signed and written to the audit log.</GdspNote>
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 720 }}>
-          <thead><tr><th style={th}>Drug</th><th style={th}>Batch · expiry</th><th style={th}>Warehouse</th><th style={th}></th><th style={th}>Shelf</th><th style={th}>Min</th><th style={th}>Dispatch qty</th><th style={th}></th></tr></thead>
+          <thead><tr><th style={th}>Drug</th><th style={th}>Take from</th><th style={th}>Warehouse</th><th style={th}></th><th style={th}>Shelf</th><th style={th}>Min</th><th style={th}>Dispatch qty</th><th style={th}></th></tr></thead>
           <tbody>
             {inv.map((d) => {
-              const expired = expiryStatus(d.expiry) === 'EXPIRED';
+              const n = Number(qty[d.id] || 1);
+              const take = takeFirst(d, n, 'whQty');
+              const expired = d.whQty === 0 && d.batches.some((b) => b.whQty > 0);
               return (
                 <tr key={d.id}>
                   <td style={{ ...td, color: g.head, fontWeight: 700 }}>{d.brand} <span style={{ color: g.faint, fontWeight: 400 }}>{d.strength}</span></td>
-                  <td style={{ ...td, color: g.faint, fontSize: 11 }}>{d.batch} · {d.expiry}</td>
+                  <td style={{ ...td, color: g.dim, fontSize: 11.5 }}>
+                    {take.length === 0 ? '—' : take.map((b) => <div key={b.batch}>{b.qty} × batch <b style={{ color: g.head }}>{b.batch}</b> · exp {b.expiry}</div>)}
+                  </td>
                   <td style={{ ...td, fontWeight: 800, color: g.cyan, fontSize: 14 }}>{d.whQty}</td>
                   <td style={{ ...td, color: g.faint }}><Icon name="arrow-right" size={14} /></td>
                   <td style={{ ...td, fontWeight: 800, color: g.head, fontSize: 14 }}>{d.shelfQty}{d.shelfQty < d.min && <span style={{ color: g.amber, fontSize: 10, fontWeight: 700 }}> low</span>}</td>
                   <td style={{ ...td, color: g.faint }}>{d.min}</td>
                   <td style={td}>
-                    {expired ? <StatusBadge color={g.red}>QUARANTINED</StatusBadge> : (
+                    {expired ? <StatusBadge color={g.red}>EXPIRED</StatusBadge> : (
                       <input type="number" min="1" max={d.whQty} value={qty[d.id] ?? ''} placeholder="1" onChange={(e) => setQ(d.id, e.target.value)} style={{ ...field, width: 70 }} />
                     )}
                   </td>
@@ -116,48 +140,73 @@ function Receiving({ inv, flash }) {
   const [id, setId] = useState('');
   const [qty, setQty] = useState('');
   const [batch, setBatch] = useState('');
+  const [expText, setExpText] = useState('');
   const [checks, setChecks] = useState({});
   // default to the first drug until one is picked (the catalog can load after mount)
   const selectedId = id || inv[0]?.id || '';
   const item = inv.find((d) => d.id === selectedId);
-  const allPass = INSPECTION_CHECKS.every((c) => checks[c.key]);
+  const expiry = parseExpiry(expText);
+  const lot = batch.trim().toUpperCase();
+  const known = item?.batches.find((b) => b.batch === lot);
+  const passed = (c) => (c.auto ? !!expiry && monthsToExpiry(expiry) > 12 : !!checks[c.key]);
+  const allPass = INSPECTION_CHECKS.every(passed);
+  const ready = !!item && Number(qty) > 0 && !!lot && !!expiry;
 
   const submit = async () => {
     if (!item || !(Number(qty) > 0)) { flash('Select a drug and enter a quantity first.', true); return; }
-    const r = await receiveStock({ id: selectedId, qty: Number(qty), batch, passed: allPass });
+    if (!lot) { flash('Enter the batch number printed on the pack.', true); return; }
+    if (!expiry) { flash('Enter the expiry as month and year, e.g. 05/2028.', true); return; }
+    let r;
+    try {
+      r = await receiveStock({ id: selectedId, qty: Number(qty), batch: lot, expiry, passed: allPass });
+    } catch (e) {
+      console.error('receiveStock failed', e);
+      r = { ok: false, msg: `Not received — ${e.message || 'request failed'}.` };
+    }
     if (!r.ok) { flash(r.msg, true); return; }
-    flash(r.quarantined ? `Quarantined ${qty} × ${item.brand} — failed GDSP inspection.` : `Received ${qty} × ${item.brand} into warehouse (inspection passed).`, r.quarantined);
-    setQty(''); setBatch(''); setChecks({});
+    const line = r.new_batch ? `new line added for batch ${lot}` : `added to batch ${lot}`;
+    flash(r.quarantined ? `Quarantined ${qty} × ${item.brand} (batch ${lot}) — failed GDSP inspection.` : `Received ${qty} × ${item.brand} into warehouse: ${line}, exp ${expiry}.`, r.quarantined);
+    setQty(''); setBatch(''); setExpText(''); setChecks({});
   };
 
   return (
     <Card>
       <CardHeader icon="clipboard-check" eyebrow="GOODS-IN · GDSP" title="Receiving inspection" />
-      <GdspNote>Incoming stock is inspected on arrival. Stock only enters dispensable warehouse quantity when <b>all checks pass</b>; otherwise it is quarantined pending review.</GdspNote>
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 10, marginBottom: 12 }} className="two-col">
+      <GdspNote>Incoming stock is inspected on arrival. Every batch number gets its own line under the drug, with its own expiry. Stock only enters dispensable warehouse quantity when <b>all checks pass</b>; otherwise it is quarantined pending review.</GdspNote>
+      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 10, marginBottom: 8 }} className="two-col">
         <label><div style={lbl}>Drug</div>
           <select value={selectedId} onChange={(e) => setId(e.target.value)} style={{ ...field, width: '100%', appearance: 'none' }}>
             {inv.map((d) => <option key={d.id} value={d.id}>{d.brand} {d.strength} — {d.supplier}</option>)}
           </select>
         </label>
         <label><div style={lbl}>Quantity</div><input type="number" min="1" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="e.g. 120" style={{ ...field, width: '100%' }} /></label>
-        <label><div style={lbl}>Batch</div><input value={batch} onChange={(e) => setBatch(e.target.value)} placeholder={item?.batch} style={{ ...field, width: '100%' }} /></label>
+        <label><div style={lbl}>Batch number</div><input value={batch} onChange={(e) => setBatch(e.target.value)} placeholder="as on the pack" style={{ ...field, width: '100%' }} /></label>
+        <label><div style={lbl}>Expiry (month/year)</div><input value={expText} onChange={(e) => setExpText(e.target.value)} placeholder="05/2028" style={{ ...field, width: '100%', borderColor: expText && !expiry ? g.amber : g.line }} /></label>
+      </div>
+      <div style={{ fontSize: 12, color: g.dim, marginBottom: 12, minHeight: 18 }}>
+        {expiry && isExpired(expiry) && <b style={{ color: g.red }}>This batch is already expired. It can only go to quarantine. </b>}
+        {lot && known && expiry && known.expiry !== expiry && <b style={{ color: g.amber }}>Batch {lot} is already recorded with expiry {known.expiry}. Check the pack. </b>}
+        {lot && known && (!expiry || known.expiry === expiry) && `Batch ${lot} is already in stock (exp ${known.expiry}). The quantity is added to its line.`}
+        {lot && !known && item && !isExpired(expiry) && `New batch. It gets its own line under ${item.brand}${expiry ? `, good until the end of ${new Date(`${expiry}-01T00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}` : ''}.`}
       </div>
       <div style={{ display: 'grid', gap: 7, marginBottom: 14 }}>
-        {INSPECTION_CHECKS.map((c) => (
-          <label key={c.key} className="clk" style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 12.5, color: g.dim, cursor: 'pointer' }}>
-            <span onClick={() => setChecks((p) => ({ ...p, [c.key]: !p[c.key] }))} style={{ width: 22, height: 22, borderRadius: 7, display: 'grid', placeItems: 'center', background: checks[c.key] ? g.green : g.fill, border: `1px solid ${checks[c.key] ? g.green : g.line}`, color: g.ink, flexShrink: 0 }}>
-              {checks[c.key] && <Icon name="check" size={13} />}
-            </span>
-            {c.label}
-          </label>
-        ))}
+        {INSPECTION_CHECKS.map((c) => {
+          const on = passed(c);
+          return (
+            <label key={c.key} className={c.auto ? undefined : 'clk'} style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 12.5, color: g.dim, cursor: c.auto ? 'default' : 'pointer' }}>
+              <span onClick={c.auto ? undefined : () => setChecks((p) => ({ ...p, [c.key]: !p[c.key] }))} style={{ width: 22, height: 22, borderRadius: 7, display: 'grid', placeItems: 'center', background: on ? g.green : g.fill, border: `1px solid ${on ? g.green : g.line}`, color: g.ink, flexShrink: 0 }}>
+                {on && <Icon name="check" size={13} />}
+              </span>
+              <span>{c.label}{c.auto && <span style={{ color: g.faint }}> (checked from the expiry date)</span>}</span>
+            </label>
+          );
+        })}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         {allPass
-          ? <PrimaryButton icon="package" onClick={submit} style={{ opacity: qty ? 1 : 0.5 }}>Receive into warehouse</PrimaryButton>
-          : <button onClick={submit} className="clk" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 18px', borderRadius: 12, fontWeight: 700, fontSize: 13.5, color: g.ink, background: g.gHot, border: 'none', cursor: 'pointer', opacity: qty ? 1 : 0.6 }}><Icon name="triangle-alert" size={16} />Quarantine (inspection failed)</button>}
-        <span style={{ fontSize: 11.5, color: g.faint }}>{allPass ? 'All checks passed.' : `${INSPECTION_CHECKS.filter((c) => checks[c.key]).length}/${INSPECTION_CHECKS.length} checks passed — will quarantine.`}</span>
+          ? <PrimaryButton icon="package" onClick={submit} style={{ opacity: ready ? 1 : 0.5 }}>Receive into warehouse</PrimaryButton>
+          : <button onClick={submit} className="clk" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 18px', borderRadius: 12, fontWeight: 700, fontSize: 13.5, color: g.ink, background: g.gHot, border: 'none', cursor: 'pointer', opacity: ready ? 1 : 0.6 }}><Icon name="triangle-alert" size={16} />Quarantine (inspection failed)</button>}
+        <span style={{ fontSize: 11.5, color: g.faint }}>{allPass ? 'All checks passed.' : `${INSPECTION_CHECKS.filter(passed).length}/${INSPECTION_CHECKS.length} checks passed — will quarantine.`}</span>
       </div>
     </Card>
   );
@@ -166,27 +215,43 @@ const lbl = { fontSize: 11, color: g.faint, fontWeight: 700, marginBottom: 5, le
 
 /* ---------- Expiring & Quarantine ---------- */
 function Expiring({ inv, flash }) {
-  const flagged = inv.filter((d) => expiryStatus(d.expiry) !== 'OK' || d.quarantined > 0)
-    .sort((a, b) => monthsToExpiry(a.expiry) - monthsToExpiry(b.expiry));
+  const [asking, setAsking] = useState(null); // the line waiting for a second tap
+  const flagged = batchLines(inv).filter((b) => expiryStatus(b.expiry) !== 'OK' || b.quarantined > 0);
+  const writeOff = async (b) => {
+    setAsking(null);
+    let r;
+    try {
+      r = await disposeStock({ id: b.drug.id, batchId: b.id });
+    } catch (e) {
+      console.error('disposeStock failed', e);
+      r = { ok: false, msg: `Write-off failed — ${e.message || 'request failed'}.` };
+    }
+    flash(r.ok ? `Wrote off ${r.removed ? `${r.removed} × ` : ''}${b.drug.brand} (batch ${b.batch}) — logged to audit.` : (r.msg || 'Write-off failed.'), !r.ok);
+  };
   return (
     <Card>
       <CardHeader icon="triangle-alert" eyebrow="GDSP · FEFO" title="Expiring & quarantine" right={<Chip color={g.amber}>{flagged.length} flagged</Chip>} />
-      <GdspNote>Earliest-expiry first. <b>Expired</b> stock is quarantined and must be written off (documented disposal). Short-dated stock should be prioritised or returned.</GdspNote>
+      <GdspNote>One line per batch, earliest expiry first. <b>Expired</b> batches can&apos;t be sold and must be written off (documented disposal), which takes them out of the shelf, warehouse and quarantine numbers. Short-dated stock should be prioritised or returned.</GdspNote>
       <div style={{ display: 'grid', gap: 8 }}>
-        {flagged.map((d) => {
-          const es = expiryStatus(d.expiry);
+        {flagged.map((b) => {
+          const es = expiryStatus(b.expiry);
           const expired = es === 'EXPIRED';
+          const units = b.quarantined + (expired ? b.shelfQty + b.whQty : 0);
           return (
-            <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 13px', borderRadius: 12, background: expired ? tint(g.red, 0.08) : g.fill, border: `1px solid ${expired ? tint(g.red, 0.3) : g.line}` }}>
+            <div key={b.key} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '11px 13px', borderRadius: 12, background: expired ? tint(g.red, 0.08) : g.fill, border: `1px solid ${expired ? tint(g.red, 0.3) : g.line}` }}>
               <IconTile icon="pill" grad={expired ? g.gHot : g.gViolet} size={34} radius={10} iconSize={16} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: g.head }}>{d.brand} {d.strength}</div>
-                <div style={{ fontSize: 11, color: g.faint }}>batch {d.batch} · exp {d.expiry} · shelf {d.shelfQty} · WH {d.whQty}{d.quarantined ? ` · quarantined ${d.quarantined}` : ''}</div>
+              <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: g.head }}>{b.drug.brand} {b.drug.strength}</div>
+                <div style={{ fontSize: 11, color: g.faint }}>batch {b.batch} · exp {b.expiry} · shelf {b.shelfQty} · WH {b.whQty}{b.quarantined ? ` · quarantined ${b.quarantined}` : ''}</div>
               </div>
               <StatusBadge color={EXP_COLOR[es]}>{es}</StatusBadge>
-              {expired
-                ? <GhostButton icon="trash" onClick={async () => { const r = await disposeStock({ id: d.id }); flash(r.ok ? `Wrote off ${d.brand} (batch ${d.batch}) — logged to audit.` : (r.msg || 'Write-off failed.'), true); }}>Write off</GhostButton>
-                : <span style={{ fontSize: 11, color: g.faint, width: 110, textAlign: 'right' }}>prioritise / return</span>}
+              {units === 0 && <span style={{ fontSize: 11, color: g.faint, width: 110, textAlign: 'right' }}>prioritise / return</span>}
+              {units > 0 && (asking === b.key ? (
+                <>
+                  <GhostButton icon="trash" onClick={() => writeOff(b)} style={{ color: g.red }}>Yes, write off {units}</GhostButton>
+                  <GhostButton onClick={() => setAsking(null)}>Keep</GhostButton>
+                </>
+              ) : <GhostButton icon="trash" onClick={() => setAsking(b.key)}>Write off {units} {expired ? '' : 'quarantined'}</GhostButton>)}
             </div>
           );
         })}
@@ -205,7 +270,8 @@ export default function Inventory({ session }) {
   const [tab, setTab] = useState('stock');
   const [toast, setToast] = useState(null);
   const who = session?.name || 'Owner';
-  const flash = (msg, danger = false) => { setToast({ msg, danger }); setTimeout(() => setToast(null), 4200); };
+  const flash = (msg, danger = false) => setToast({ msg, danger });
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 4200); return () => clearTimeout(t); }, [toast]);
 
   return (
     <>

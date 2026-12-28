@@ -76,8 +76,8 @@ function DrugDetail({ drug }) {
         <Stat label="PHARMACY STOCK" value={drug.shelfQty} />
         <Stat label="WAREHOUSE" value={drug.whQty} />
         <Stat label="MIN LEVEL" value={drug.min} />
-        <Stat label="EXPIRY" value={drug.expiry} />
-        <Stat label="BATCH" value={drug.batch} />
+        <Stat label="EXPIRY" value={drug.expiry || '—'} />
+        <Stat label="BATCH" value={drug.batch || '—'} />
         <Stat label="SHELF LOC" value={drug.shelfLoc} />
         <Stat label="BARCODE" value={drug.barcode} />
         <Stat label="ORIGIN" value={drug.origin} />

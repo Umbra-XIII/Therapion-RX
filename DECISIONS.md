@@ -9,6 +9,7 @@ date it was replaced, and add a new one that links back to it.
 ## 1. Red warnings: Remove, Hold or Continue
 
 **Decided:** 2026-12-28 by Anas Nweiran. **Status:** first version, tried and accepted by Anas on 2026-12-28. Open to change.
+**Changed 2026-12-28:** expired stock no longer has **Continue** or the emergency answer (entry 2). The rest stands.
 **Full research:** https://claude.ai/artifact/DaRDf6FDKQic7NqaxFNgTE
 **Where it lives:** `app/src/screens/rx/RedWarnings.jsx`, `app/src/lib/safety.js`,
 `supabase/migrations/0017_red_warning_lock.sql`
@@ -78,3 +79,66 @@ The app saves the seconds from warning to decision, and what was chosen. Look ag
 | Held sales forgotten at closing | A reminder before closing. |
 | Emergency answers still missing after the shift | A limit on answering later. |
 | The medical AI with official sources is ready | Show up to two safer options with the warning: in an online trial of 402 doctors, two or more alternatives moved 62% off the original plan, against 44% with one ([Altinger 2025](https://doi.org/10.1001/jamanetworkopen.2025.42949)). |
+
+---
+
+## 2. Stock per batch, and no sale of expired medicine
+
+**Decided:** 2026-12-28 by Anas Nweiran. **Status:** first version, built and tested; Anas has not tried it yet.
+**Where it lives:** `supabase/migrations/0018_stock_batches.sql`, `app/src/lib/batches.js`,
+`app/src/screens/rx/Inventory.jsx`, `app/src/screens/rx/POS.jsx`
+
+### The problem
+
+Each drug had one batch number and one expiry date. A new delivery was added to the same number and
+kept the old expiry, so fresh boxes looked expired, or old boxes looked fresh. Writing off expired
+stock removed nothing from the numbers. The owner or a pharmacist could still continue a sale of
+expired medicine.
+
+### What we chose
+
+1. Everything about stock is linked to the batch number. Each batch has its own line under its drug:
+   expiry, shelf, warehouse and quarantine quantities, supplier and receiving date.
+2. Receiving needs a batch number and an expiry date. A new number adds a new line. A known number
+   adds to its line; if the expiry typed is different, nothing is saved and the app asks to check the pack.
+3. The batch that expires first is dispatched and sold first (FEFO: first expiry, first out). The
+   screen shows which batch to take. The sale keeps the batch and expiry of every unit sold.
+4. An expired batch cannot be sold or dispatched by anyone, also not in an emergency. If an in-date
+   batch is on the shelf, that one is sold and there is no warning.
+5. Writing off an expired batch takes it out of the shelf, warehouse and quarantine numbers. It asks
+   once more before it does, because it cannot be undone.
+6. Stock numbers change only through receiving, dispatch, sale and write-off, so each change is logged.
+
+### Why
+
+| Choice | Reason |
+|---|---|
+| No sale of expired medicine, no emergency option | Jordan's Drug and Pharmacy Law No. 12 of 2013, Art. 33(b): the responsible pharmacist may not deal in expired medicine. No emergency exception was found in the text. Read on jordanianlaw.com and jordan-lawyer.com; the government copy could not be opened, so a lawyer should confirm it. |
+| Batches and the block in one change | With one expiry per drug, the block would also have stopped fresh boxes. |
+| Expiry typed at receiving | It is the only moment when someone holds the delivery and its papers. |
+| Same batch, different expiry is refused | One of the two dates is a typing mistake, and the wrong one could let expired stock be sold. |
+
+### What we did not choose
+
+| Option | Why not |
+|---|---|
+| An emergency option for expired medicine | See the law above. |
+| One drug line that shows the newest expiry | It hides the older boxes, which are the ones that need attention. |
+| Asking for the batch at every sale | It takes time at the counter. The app proposes the first to expire. |
+
+### What we do not know
+
+- The app assumes the counter takes the batch shown on the screen. If someone takes another box, the
+  record is wrong. Reading the batch from the code on the pack would solve it.
+- Expiry is kept as month and year, and counts as good until the end of that month. A pack that
+  prints an exact day is not covered.
+- A wrong batch number or expiry cannot be corrected in the app yet.
+- Profit still uses one cost per drug, not the price paid for each batch.
+
+### When to change it
+
+| We see | Then consider |
+|---|---|
+| Counted stock per batch differs from the app | Scanning the batch at the sale. |
+| Typing mistakes at receiving | A correction step, limited to the owner or a pharmacist and logged. |
+| Purchase prices differ a lot between deliveries | Keeping the cost per batch. |

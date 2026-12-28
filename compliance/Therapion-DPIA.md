@@ -218,7 +218,7 @@ Collected directly from the patient by the pharmacist at point of sale (incl. a 
 
 3. **Are retention periods justified?**
    - [x] Retention period is necessary — set per pharmacy/medical-record law (see Section 4 retention schedule).
-   - [x] Deletion procedures in place — patient **export (Art. 15/20)** and **erasure (Art. 17)** are implemented in the app, logged to the audit trail. Erasure deletes the patient row; medications cascade, and CRM/loyalty data sits on the same row. Sales are kept as lawfully retained records, unlinked from the patient. *Known defect (2026-12-23): erasing a patient who already has sales would currently be refused by the database; fix pending as migration 0017.* 
+   - [x] Deletion procedures in place — patient **export (Art. 15/20)** and **erasure (Art. 17)** are implemented in the app, logged to the audit trail. Erasure deletes the patient row; medications cascade, and CRM/loyalty data sits on the same row. Sales are kept as lawfully retained records, unlinked from the patient. *Known defect (2026-12-23): erasing a patient who already has sales would currently be refused by the database; fix pending as migration 0019.* 
 
 ---
 
@@ -261,7 +261,7 @@ This DPIA is reviewed:
 |---|----------|--------|
 | 1 | Legal basis = Art. 9(2)(h) health care + 6(1)(b)/(c); marketing under 6(1)(a) consent | ✅ Confirmed (ratify with counsel) |
 | 2 | Retention: patient records min. 10 yrs from last dispense; loyalty 24 mo; logs 12 mo | ✅ Set (confirm vs national law) |
-| 3 | Data-subject rights: export + erasure live in app | ✅ Built (export + erasure). Known defect 2026-12-23: erasure is refused for a patient who has sales; fix pending (0017) |
+| 3 | Data-subject rights: export + erasure live in app | ✅ Built (export + erasure). Known defect 2026-12-23: erasure is refused for a patient who has sales; fix pending (0019) |
 | 4 | DPO appointment | ⏳ Required before production scale |
 | 5 | Encryption + backend + strong auth | ⏳ Partly done: Supabase backend (Frankfurt) with real sign-in and RLS is live; production hardening (MFA, password policy, backups, DPAs) still open |
 | 6 | Privacy notice (Art. 13) + AI identifier guard (Chapter V) | Privacy notice: ✅ built (the new-patient save in POS requires it). AI identifier guard: built in the June 2026 prototype, not present in the current app, which makes no AI calls; ⏳ must be rebuilt before real AI is connected |

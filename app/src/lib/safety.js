@@ -4,10 +4,6 @@
 import { pregColor } from '../data/drugs.js';
 import { g } from '../theme.js';
 
-// "today" for expiry checks (YYYY-MM, local time — no more frozen prototype date).
-const now = new Date();
-const TODAY_YM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-
 // Classify a drug's free-text food note into a counselling flag.
 export function foodFlag(food) {
   const f = food.toLowerCase();
@@ -38,8 +34,8 @@ export function analyze(patient, basket) {
     }
   }
 
-  // expired stock (hard block)
-  const expired = items.filter((it) => it.drug.expiry < TODAY_YM).map((it) => ({ drug: it.drug }));
+  // expired stock (hard block for every role): the shelf holds nothing in date
+  const expired = items.filter((it) => it.drug.shelfExpired).map((it) => ({ drug: it.drug }));
 
   // drug–drug interactions: basket drugs' interaction lists vs (other basket + home meds)
   const homeMeds = (patient?.meds || []).map((m) => ({ generic: m.generic, brand: m.brand, home: true }));
@@ -72,7 +68,7 @@ export function analyze(patient, basket) {
 }
 
 // The red warnings, one entry each: { kind, text, effect, drugIds }. `text` and
-// its spelling must match sale_red_warnings() in migration 0017, because the
+// its spelling must match sale_red_warnings() in migration 0018, because the
 // answers are matched to the server's warnings by `text`.
 // Why red warnings work the way they do: DECISIONS.md, entry 1.
 export function redWarnings(a) {
@@ -80,7 +76,7 @@ export function redWarnings(a) {
   const all = [
     ...a.pregnancy.map(({ drug }) => ({ kind: 'pregnancy', text: `Pregnancy: ${drug.brand} (${drug.preg})`, effect: drug.pregnancy, drugIds: [drug.id] })),
     ...a.allergy.map(({ drug, allergy }) => ({ kind: 'allergy', text: `Allergy (${allergy}): ${drug.brand}`, effect: `Allergic reaction. ${drug.brand} is in the class ${drug.klass}.`, drugIds: [drug.id] })),
-    ...a.expired.map(({ drug }) => ({ kind: 'expired', text: `Expired stock: ${drug.brand} (exp ${drug.expiry})`, effect: 'The batch is past its expiry date.', drugIds: [drug.id] })),
+    ...a.expired.map(({ drug }) => ({ kind: 'expired', text: `Expired stock: ${drug.brand} (exp ${drug.shelfExpired})`, effect: 'All the stock on the shelf is past its expiry date.', drugIds: [drug.id] })),
     ...a.majorDDI.map((x) => ({ kind: 'interaction', text: `Major interaction: ${pair(x)}`, effect: x.text, drugIds: x.ids })),
   ];
   // two drugs that list each other are one warning, not two

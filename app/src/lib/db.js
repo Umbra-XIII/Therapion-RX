@@ -9,6 +9,7 @@
 // local data/*.js seeds; the remaining modules (sales, payroll, academy) follow
 // the exact same pattern and get swapped in next, module by module.
 import { requireSupabase } from './supabase.js';
+import { stockFrom } from './batches.js';
 
 // --- helpers ----------------------------------------------------------------
 // Supabase returns { data, error }. Throw on error so callers can try/catch.
@@ -169,6 +170,19 @@ export async function savePharmacySettings(settings) {
 // ============================================================================
 // DRUGS  (data/drugs.js -> DRUGS). Maps snake_case columns back to the app shape.
 // ============================================================================
+function mapBatch(row) {
+  return {
+    id: row.id,
+    batch: row.batch,
+    expiry: row.expiry,
+    shelfQty: row.shelf_qty,
+    whQty: row.wh_qty,
+    quarantined: row.quarantined_qty ?? 0,
+    supplier: row.suppliers?.name ?? null,
+    receivedAt: row.received_at ?? null,
+  };
+}
+
 function mapDrug(row) {
   return {
     id: row.id,
@@ -183,12 +197,8 @@ function mapDrug(row) {
     price: Number(row.price),
     cost: Number(row.cost),
     margin: row.margin,
-    shelfQty: row.shelf_qty,
-    whQty: row.wh_qty,
-    quarantined: row.quarantined_qty ?? 0,
+    ...stockFrom(row.drug_batches ? row.drug_batches.map(mapBatch) : [{ ...mapBatch(row), id: null }]),
     min: row.min_qty,
-    expiry: row.expiry,
-    batch: row.batch,
     shelfLoc: row.shelf_loc,
     barcode: row.barcode,
     origin: row.origin,
@@ -209,12 +219,15 @@ function mapDrug(row) {
 
 export async function listDrugs() {
   const sb = requireSupabase();
-  const rows = unwrap(
-    await sb
-      .from('drugs')
-      .select('*, suppliers(name), drug_interactions(severity, partner_generic, note)')
-      .order('brand')
-  );
+  const fields = '*, suppliers(name), drug_interactions(severity, partner_generic, note)';
+  const read = async (select) => unwrap(await sb.from('drugs').select(select).order('brand'));
+  let rows;
+  try {
+    rows = await read(`${fields}, drug_batches(*, suppliers(name))`);
+  } catch (e) {
+    if (e?.code !== 'PGRST200') throw e;
+    rows = await read(fields); // 0018 not applied yet: one batch per drug, kept on the drug itself
+  }
   return rows.map(mapDrug);
 }
 
@@ -224,13 +237,14 @@ export async function dispatchStockRpc(drugId, qty, qaBy = null) {
   const sb = requireSupabase();
   return unwrap(await sb.rpc('dispatch_stock', { p_drug_id: drugId, p_qty: qty, p_qa_by: qaBy }));
 }
-export async function receiveStockRpc(drugId, qty, batch = null, passed = true) {
+export async function receiveStockRpc(drugId, qty, batch, expiry, passed = true) {
   const sb = requireSupabase();
-  return unwrap(await sb.rpc('receive_stock', { p_drug_id: drugId, p_qty: qty, p_batch: batch, p_passed: passed }));
+  return unwrap(await sb.rpc('receive_stock', { p_drug_id: drugId, p_qty: qty, p_batch: batch, p_passed: passed, p_expiry: expiry }));
 }
-export async function disposeStockRpc(drugId) {
+// batchId is null only before migration 0018, when a drug has one batch
+export async function disposeStockRpc(drugId, batchId = null) {
   const sb = requireSupabase();
-  return unwrap(await sb.rpc('dispose_stock', { p_drug_id: drugId }));
+  return unwrap(await sb.rpc('dispose_stock', { p_drug_id: drugId, ...(batchId ? { p_batch_id: batchId } : {}) }));
 }
 
 // ============================================================================
@@ -464,7 +478,7 @@ export async function listSales(limit = 50) {
   const sb = requireSupabase();
   const rows = unwrap(
     await sb.from('sales')
-      .select('tx_no, status, subtotal, total, profit, discount_pct, payment, created_at, patient_id, patients(name), sale_items(qty)')
+      .select('tx_no, status, subtotal, total, profit, discount_pct, payment, created_at, patient_id, patients(name), sale_items(drug_id, qty)')
       .order('created_at', { ascending: false })
       .limit(limit)
   );
@@ -477,7 +491,7 @@ export async function listSales(limit = 50) {
     profit: Number(s.profit),
     pay: s.payment || '—',
     patient: s.patients?.name || (s.patient_id || 'Walk-in'),
-    items: (s.sale_items || []).length, // basket lines
+    items: new Set((s.sale_items || []).map((i) => i.drug_id)).size, // drugs in the basket (one drug can come from two batches)
     units: (s.sale_items || []).reduce((n, i) => n + (i.qty || 0), 0), // units dispensed
   }));
 }

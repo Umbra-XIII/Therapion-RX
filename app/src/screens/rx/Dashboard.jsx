@@ -3,7 +3,7 @@ import { g, tint } from '../../theme.js';
 import Icon from '../../components/Icon.jsx';
 import { Chip, GhostButton, IconTile } from '../../components/atoms.jsx';
 import { Card, CardHeader, CountBadge, StatusBadge, KpiTile } from '../../components/ui.jsx';
-import { useInventory, refreshInventory, expiryStatus, stockStatus, monthsToExpiry } from '../../lib/inventory.js';
+import { useInventory, refreshInventory, expiryStatus, stockStatus, batchLines } from '../../lib/inventory.js';
 import { listSales, listAudit, listTopSellers, countPatients, listAnswersDue } from '../../lib/db.js';
 import useLoad from '../../lib/useLoad.js';
 
@@ -105,19 +105,19 @@ function Panel({ icon, accent, title, count, countColor, children }) {
 }
 
 function AlertsPanel({ inv }) {
-  const expired = inv.filter((d) => expiryStatus(d.expiry) === 'EXPIRED');
-  const belowMin = inv.filter((d) => expiryStatus(d.expiry) !== 'EXPIRED' && stockStatus(d) !== 'OK');
+  const expired = batchLines(inv).filter((b) => expiryStatus(b.expiry) === 'EXPIRED');
+  const belowMin = inv.filter((d) => stockStatus(d) !== 'OK');
   const count = expired.length + belowMin.length;
   return (
     <Panel icon="triangle-alert" accent={g.amber} title="STOCK & DISPATCH ALERTS" count={count} countColor={count ? g.amber : g.green}>
       {count === 0 && <div style={{ fontSize: 12.5, color: g.faint, padding: '8px 0' }}>No stock alerts — nothing expired and nothing below minimum.</div>}
-      {expired.map((d) => (
-        <div key={`e-${d.id}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 0', ...rowBorder }}>
+      {expired.map((b) => (
+        <div key={`e-${b.key}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 0', ...rowBorder }}>
           <div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: g.head }}>{d.brand} {d.strength}</div>
-            <div style={{ fontSize: 11, color: g.red, fontWeight: 700 }}>EXPIRED — {d.shelfQty + d.whQty} units — write off in Inventory</div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: g.head }}>{b.drug.brand} {b.drug.strength}</div>
+            <div style={{ fontSize: 11, color: g.red, fontWeight: 700 }}>EXPIRED — batch {b.batch} — {b.shelfQty + b.whQty + b.quarantined} units — write off in Inventory</div>
           </div>
-          <Chip color={g.red}>{d.expiry}</Chip>
+          <Chip color={g.red}>{b.expiry}</Chip>
         </div>
       ))}
       {belowMin.map((d) => (
@@ -159,12 +159,11 @@ function ExpiryColumn({ label, rows }) {
 }
 
 function ExpiryPanel({ inv }) {
-  const flagged = inv.filter((d) => expiryStatus(d.expiry) !== 'OK')
-    .sort((a, b) => monthsToExpiry(a.expiry) - monthsToExpiry(b.expiry));
-  const shelf = flagged.filter((d) => d.shelfQty > 0).slice(0, 5)
-    .map((d) => ({ id: d.id, drug: d.brand, detail: `${d.shelfQty} on shelf - ${d.expiry}`, status: expiryStatus(d.expiry) }));
-  const warehouse = flagged.filter((d) => d.whQty > 0).slice(0, 5)
-    .map((d) => ({ id: d.id, drug: d.brand, detail: `${d.whQty} in WH - ${d.expiry}`, status: expiryStatus(d.expiry) }));
+  const flagged = batchLines(inv).filter((b) => b.shelfQty + b.whQty > 0 && expiryStatus(b.expiry) !== 'OK');
+  const shelf = flagged.filter((b) => b.shelfQty > 0).slice(0, 5)
+    .map((b) => ({ id: b.key, drug: b.drug.brand, detail: `${b.shelfQty} on shelf - ${b.batch} - ${b.expiry}`, status: expiryStatus(b.expiry) }));
+  const warehouse = flagged.filter((b) => b.whQty > 0).slice(0, 5)
+    .map((b) => ({ id: b.key, drug: b.drug.brand, detail: `${b.whQty} in WH - ${b.batch} - ${b.expiry}`, status: expiryStatus(b.expiry) }));
   return (
     <Panel icon="clock" accent={g.red} title="EXPIRY WATCH" count={flagged.length} countColor={flagged.length ? g.red : g.green}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>

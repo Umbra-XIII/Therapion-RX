@@ -9,6 +9,7 @@ import { canOverrideSafety } from '../../data/perms.js';
 import { analyze, redWarnings, FOOD_LEVEL_COLOR } from '../../lib/safety.js';
 import { recordAudit } from '../../lib/audit.js';
 import { listDrugs, listPatients, createPatient, createSale, completeSaleRpc, isMissingRpc, listHeldSales, holdSale, closeHeldSale, recordRedRemoval, listAnswersDue, answerRedWarning } from '../../lib/db.js';
+import { takeFirst } from '../../lib/batches.js';
 import { refreshInventory } from '../../lib/inventory.js';
 import useLoad from '../../lib/useLoad.js';
 import DosingSchedule from './DosingSchedule.jsx';
@@ -140,6 +141,9 @@ function BasketCard({ basket, setQty, removeDrug, addDrug, discount, setDiscount
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: g.head }}>{drug.brand} <span style={{ color: g.faint, fontWeight: 500 }}>{drug.strength}</span></div>
             <div style={{ fontSize: 11, color: g.faint }}>{money(drug.price)} each</div>
+            {takeFirst(drug, qty).map((b, i, all) => (
+              <div key={b.batch} style={{ fontSize: 11, color: g.dim }}>Take batch <b style={{ color: g.head }}>{b.batch}</b> · exp {b.expiry}{all.length > 1 ? ` · ${b.qty} units` : ''}</div>
+            ))}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <button onClick={() => setQty(drug.id, qty - 1)} className="clk" style={stepBtn}>−</button>
@@ -297,7 +301,7 @@ function ClinicalWindow({ patient, basket, analysis }) {
         <AlertCard icon="triangle-alert" title="EXPIRED STOCK — DO NOT DISPENSE">
           <div style={{ display: 'grid', gap: 6 }}>
             {analysis.expired.map((x) => (
-              <AlertRow key={x.drug.id}><b style={{ color: g.head }}>{x.drug.brand}</b> — batch expired {x.drug.expiry}. Quarantine and replace.</AlertRow>
+              <AlertRow key={x.drug.id}><b style={{ color: g.head }}>{x.drug.brand}</b> — expired {x.drug.shelfExpired}. {x.drug.whQty > 0 ? `${x.drug.whQty} in-date units are in the warehouse: dispatch them to the shelf.` : 'No in-date stock. Write it off in Inventory and receive a new batch.'}</AlertRow>
             ))}
           </div>
         </AlertCard>
@@ -384,7 +388,8 @@ export default function POS({ session }) {
     [serverFound, basket, patientId, analysis],
   );
   const openWarnings = warnings.filter((w) => !cleared[w.text]);
-  useEffect(() => { for (const w of warnings) seenAt.current[w.text] ??= Date.now(); }, [warnings]);
+  // a warning that went away starts from zero if it comes back
+  useEffect(() => { seenAt.current = Object.fromEntries(warnings.map((w) => [w.text, seenAt.current[w.text] ?? Date.now()])); }, [warnings]);
   const secondsSince = (texts) => {
     const first = Math.min(...texts.map((t) => seenAt.current[t] ?? Date.now()));
     return Math.round((Date.now() - first) / 1000);

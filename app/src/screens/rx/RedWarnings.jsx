@@ -1,6 +1,6 @@
 // Red safety warnings at the counter: Remove, Hold or Continue.
 // Why it works this way, what was rejected and when to change it:
-// DECISIONS.md, entry 1. The rules are enforced by migration 0017.
+// DECISIONS.md, entries 1 and 2. The rules are enforced by migrations 0017 and 0018.
 import { useState } from 'react';
 import { g, tint } from '../../theme.js';
 import Icon from '../../components/Icon.jsx';
@@ -24,12 +24,15 @@ const ago = (iso) => {
 /* ---------------- the warning, inside the basket ---------------- */
 // warnings: every red warning of the basket; cleared: { [text]: { answer, emergency } }
 export function RedWarningPanel({ warnings, cleared, basket, canContinue, defaultName, defaultStep, busy, onRemove, onHold, onClear, onReopen }) {
-  const [mode, setMode] = useState(null); // null | 'hold' | 'continue'
+  const [picked, setMode] = useState(null); // null | 'hold' | 'continue'
   const [drafts, setDrafts] = useState({});
   const [name, setName] = useState(defaultName);
   const [step, setStep] = useState(defaultStep);
   const open = warnings.filter((w) => !cleared[w.text]);
   const done = warnings.filter((w) => cleared[w.text]);
+  // expired stock has no way to continue, for any role (DECISIONS.md, entry 2)
+  const expired = open.some((w) => w.kind === 'expired');
+  const mode = expired && picked === 'continue' ? null : picked;
   const allAnswered = open.every((w) => (drafts[w.text] || '').trim());
 
   const holdNow = () => onHold({ label: name.trim(), nextStep: step.trim() });
@@ -78,10 +81,13 @@ export function RedWarningPanel({ warnings, cleared, basket, canContinue, defaul
           {mode === null && (
             <div style={{ ...row, marginTop: 10 }}>
               <GhostButton icon="clock" onClick={() => setMode('hold')} style={{ flex: 1, justifyContent: 'center', padding: '10px 13px' }}>Hold and check</GhostButton>
-              {canContinue && <GhostButton icon="arrow-right" onClick={() => setMode('continue')} style={{ color: g.dim, fontSize: 12 }}>Continue anyway</GhostButton>}
+              {canContinue && !expired && <GhostButton icon="arrow-right" onClick={() => setMode('continue')} style={{ color: g.dim, fontSize: 12 }}>Continue anyway</GhostButton>}
             </div>
           )}
-          {mode === null && !canContinue && (
+          {mode === null && expired && (
+            <div style={{ ...small, marginTop: 9 }}>Expired medicine cannot be sold, also not in an emergency. Remove it, or hold the sale until an in-date pack is on the shelf.</div>
+          )}
+          {mode === null && !canContinue && !expired && (
             <div style={{ ...small, marginTop: 9 }}>Only the owner or a pharmacist can continue this sale. Put it on hold and they can open it from their own login.</div>
           )}
 
