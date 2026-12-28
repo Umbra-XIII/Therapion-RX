@@ -44,7 +44,7 @@ reference when speccing the Marketplace/Sourcing waves.
 
 - Frontend: `app/` — Vite 8 + React 19 + lucide-react. Run: `npm run dev --prefix app`.
 - Backend: LIVE Supabase, Frankfurt, project ref `zhccqkkruseswjqsabdb`. Migrations
-  0001–0016 are applied (0016 applied and verified 2026-12-23). `app/.env` (gitignored)
+  0001–0017 are applied (0017 applied and verified 2026-12-28). `app/.env` (gitignored)
   holds URL + anon key.
 - Repo is PRIVATE — keep it that way until launch.
 - Docs in repo root: `PROGRESS.md` (the log + RESUME pointer), `DECISIONS.md` (why features work the
@@ -95,7 +95,7 @@ When you create ANY new table/view/function, replicate the established pattern:
   (`submit_exam`, `complete_sale` are the templates — atomic, server-priced, audited).
 
 **Migration workflow:** the agent cannot touch the Supabase dashboard or SQL editor. Deliver
-new schema as the next numbered file in `supabase/migrations/` (**next = 0018**; 0017 is written, not applied),
+new schema as the next numbered file in `supabase/migrations/` (**next = 0018**),
 tell the project lead exactly what to run, and make the app **degrade gracefully until applied** (the POS
 `complete_sale` legacy-fallback pattern). RLS test recipe for the SQL editor (one Run =
 one transaction): `set local role authenticated; select set_config('request.jwt.claims',
