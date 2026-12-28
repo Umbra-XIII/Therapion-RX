@@ -84,7 +84,7 @@ The app saves the seconds from warning to decision, and what was chosen. Look ag
 
 ## 2. Stock per batch, and no sale of expired medicine
 
-**Decided:** 2026-12-28 by Anas Nweiran. **Status:** first version, built and tested; Anas has not tried it yet.
+**Decided:** 2026-12-28 by Anas Nweiran. **Status:** Anas tried the first version in a trial file on 2026-12-28 and accepted it.
 **Where it lives:** `supabase/migrations/0018_stock_batches.sql`, `app/src/lib/batches.js`,
 `app/src/screens/rx/Inventory.jsx`, `app/src/screens/rx/POS.jsx`
 
