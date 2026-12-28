@@ -39,15 +39,19 @@ function AllStock({ inv }) {
       <CardHeader icon="boxes" eyebrow="GDSP · FEFO" title="All stock" right={<Chip color={g.violet}>{inv.length} SKUs · {batchLines(inv).length} batches</Chip>} />
       <GdspNote>Every batch has its own line under its drug, earliest expiry first (<b>FEFO</b>). The drug&apos;s own numbers count in-date stock only: expired batches can&apos;t be sold or dispatched.</GdspNote>
       <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 820 }}>
-          <thead><tr><th style={th}>Drug / batch</th><th style={th}>Expiry</th><th style={th}>Received</th><th style={th}>Supplier</th><th style={th}>Shelf</th><th style={th}>WH</th><th style={th}>Quarantine</th><th style={th}>Min</th><th style={th}>Status</th></tr></thead>
+        <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 900 }}>
+          <thead><tr><th style={th}>Drug</th><th style={th}>Batch</th><th style={th}>Expiry</th><th style={th}>Received</th><th style={th}>Supplier</th><th style={th}>Shelf</th><th style={th}>WH</th><th style={th}>Quarantine</th><th style={th}>Min</th><th style={th}>Status</th></tr></thead>
           <tbody>
             {rows.map((d) => {
               const ss = stockStatus(d);
               return (
                 <Fragment key={d.id}>
                   <tr style={{ background: g.fill }}>
-                    <td colSpan={4} style={{ ...td, color: g.head, fontWeight: 700 }}>{d.brand} <span style={{ color: g.faint, fontWeight: 400 }}>{d.strength} · {storageOf(d)}</span></td>
+                    <td style={{ ...td, color: g.head, fontWeight: 700 }}>
+                      {d.brand} <span style={{ color: g.faint, fontWeight: 400 }}>{d.strength}</span>
+                      <div style={{ color: g.faint, fontWeight: 400, fontSize: 11 }}>{storageOf(d)}</div>
+                    </td>
+                    <td colSpan={4} style={{ ...td, color: g.faint, fontSize: 11.5 }}>{d.batches.length === 1 ? '1 batch' : `${d.batches.length} batches`}</td>
                     <td style={{ ...td, fontWeight: 800, color: g.head }}>{d.shelfQty}</td>
                     <td style={{ ...td, fontWeight: 800, color: g.cyan }}>{d.whQty}</td>
                     <td style={{ ...td, color: d.quarantined ? g.amber : g.faint }}>{d.quarantined || '—'}</td>
@@ -60,7 +64,8 @@ function AllStock({ inv }) {
                     const next = !dead && b.batch === d.batch && b.shelfQty > 0;
                     return (
                       <tr key={b.batch}>
-                        <td style={{ ...td, paddingLeft: 26, color: g.text }}>Batch <b>{b.batch}</b>{next && <span style={{ color: g.green, fontSize: 11, fontWeight: 700 }}> · sold next</span>}</td>
+                        <td style={td} />
+                        <td style={{ ...td, color: g.head, fontWeight: 700 }}>{b.batch}{next && <span style={{ color: g.green, fontSize: 11, fontWeight: 700 }}> · sold next</span>}</td>
                         <td style={td}><StatusBadge color={EXP_COLOR[es]}>{b.expiry}{es !== 'OK' ? ` · ${es}` : ''}</StatusBadge></td>
                         <td style={{ ...td, color: g.faint, fontSize: 11.5 }}>{b.receivedAt ? new Date(b.receivedAt).toLocaleDateString('en-GB') : 'opening stock'}</td>
                         <td style={{ ...td, color: g.faint, fontSize: 11.5 }}>{b.supplier || d.supplier || '—'}</td>
@@ -72,7 +77,7 @@ function AllStock({ inv }) {
                       </tr>
                     );
                   })}
-                  {d.batches.length === 0 && <tr><td colSpan={9} style={{ ...td, paddingLeft: 26, color: g.faint }}>No stock. Receive a batch to add a line.</td></tr>}
+                  {d.batches.length === 0 && <tr><td style={td} /><td colSpan={9} style={{ ...td, color: g.faint }}>No stock. Receive a batch to add a line.</td></tr>}
                 </Fragment>
               );
             })}
@@ -242,16 +247,26 @@ function Expiring({ inv, flash }) {
               <IconTile icon="pill" grad={expired ? g.gHot : g.gViolet} size={34} radius={10} iconSize={16} />
               <div style={{ flex: '1 1 220px', minWidth: 0 }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: g.head }}>{b.drug.brand} {b.drug.strength}</div>
-                <div style={{ fontSize: 11, color: g.faint }}>batch {b.batch} · exp {b.expiry} · shelf {b.shelfQty} · WH {b.whQty}{b.quarantined ? ` · quarantined ${b.quarantined}` : ''}</div>
+                <div style={{ fontSize: 11, color: g.faint }}>shelf {b.shelfQty} · WH {b.whQty}{b.quarantined ? ` · quarantined ${b.quarantined}` : ''}</div>
               </div>
-              <StatusBadge color={EXP_COLOR[es]}>{es}</StatusBadge>
-              {units === 0 && <span style={{ fontSize: 11, color: g.faint, width: 110, textAlign: 'right' }}>prioritise / return</span>}
-              {units > 0 && (asking === b.key ? (
-                <>
-                  <GhostButton icon="trash" onClick={() => writeOff(b)} style={{ color: g.red }}>Yes, write off {units}</GhostButton>
-                  <GhostButton onClick={() => setAsking(null)}>Keep</GhostButton>
-                </>
-              ) : <GhostButton icon="trash" onClick={() => setAsking(b.key)}>Write off {units} {expired ? '' : 'quarantined'}</GhostButton>)}
+              <div style={{ width: 130 }}>
+                <div style={{ fontSize: 11, color: g.faint }}>Batch</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: g.head }}>{b.batch}</div>
+              </div>
+              <div style={{ width: 80 }}>
+                <div style={{ fontSize: 11, color: g.faint }}>Expiry</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: g.head }}>{b.expiry}</div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 12, width: 330 }}>
+                <StatusBadge color={EXP_COLOR[es]}>{es}</StatusBadge>
+                {units === 0 && <span style={{ fontSize: 11, color: g.faint, width: 110, textAlign: 'right' }}>prioritise / return</span>}
+                {units > 0 && (asking === b.key ? (
+                  <>
+                    <GhostButton icon="trash" onClick={() => writeOff(b)} style={{ color: g.red }}>Yes, write off {units}</GhostButton>
+                    <GhostButton onClick={() => setAsking(null)}>Keep</GhostButton>
+                  </>
+                ) : <GhostButton icon="trash" onClick={() => setAsking(b.key)}>Write off {units} {expired ? '' : 'quarantined'}</GhostButton>)}
+              </div>
             </div>
           );
         })}
