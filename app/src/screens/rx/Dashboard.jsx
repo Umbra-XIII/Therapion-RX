@@ -4,7 +4,7 @@ import Icon from '../../components/Icon.jsx';
 import { Chip, GhostButton, IconTile } from '../../components/atoms.jsx';
 import { Card, CardHeader, CountBadge, StatusBadge, KpiTile } from '../../components/ui.jsx';
 import { useInventory, refreshInventory, expiryStatus, stockStatus, monthsToExpiry } from '../../lib/inventory.js';
-import { listSales, listAudit, listTopSellers, countPatients } from '../../lib/db.js';
+import { listSales, listAudit, listTopSellers, countPatients, listAnswersDue } from '../../lib/db.js';
 import useLoad from '../../lib/useLoad.js';
 
 const rowBorder = { borderBottom: `1px solid ${g.lineSoft}` };
@@ -208,7 +208,10 @@ export default function Dashboard({ session, onNavigate }) {
   const { data: topSellers, retry: retryTop } = useLoad(listTopSellers, []);
   const { data: customers, error: customersError, retry: retryCustomers } = useLoad(countPatients, null);
 
-  const refresh = () => { retrySales(); retryActivity(); retryTop(); retryCustomers(); refreshInventory(); };
+  // emergency sales whose red-warning answer is still missing (owner: all, pharmacist: their own)
+  const { data: answersDue, retry: retryDue } = useLoad(listAnswersDue, []);
+
+  const refresh = () => { retryDue(); retrySales(); retryActivity(); retryTop(); retryCustomers(); refreshInventory(); };
 
   // "details later" stubs surface an honest note instead of doing nothing
   const [toast, setToast] = useState('');
@@ -244,6 +247,14 @@ export default function Dashboard({ session, onNavigate }) {
         </div>
         <div style={{ fontSize: 12.5, color: g.dim, marginTop: 3 }}>{greeting()} — here's your pharmacy at a glance.</div>
       </div>
+
+      {answersDue.length > 0 && (
+        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14, padding: '11px 14px', borderRadius: 13, background: tint(g.red, 0.08), border: `1px solid ${tint(g.red, 0.4)}` }}>
+          <Icon name="zap" size={17} style={{ color: g.red }} />
+          <span style={{ flex: 1, fontSize: 13, color: g.text }}><b>{answersDue.length === 1 ? '1 emergency answer is missing.' : `${answersDue.length} emergency answers are missing.`}</b> {[...new Set(answersDue.map((a) => a.staff))].join(', ')}</span>
+          <GhostButton icon="arrow-right" onClick={() => onNavigate('pos')}>{answersDue.length === 1 ? 'Open it' : 'Open them'}</GhostButton>
+        </div>
+      )}
 
       <CardHeader
         icon="activity"

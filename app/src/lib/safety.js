@@ -44,7 +44,7 @@ export function analyze(patient, basket) {
   // drug–drug interactions: basket drugs' interaction lists vs (other basket + home meds)
   const homeMeds = (patient?.meds || []).map((m) => ({ generic: m.generic, brand: m.brand, home: true }));
   const universe = [
-    ...items.map((it) => ({ generic: it.drug.generic, brand: it.drug.brand, home: false })),
+    ...items.map((it) => ({ id: it.drug.id, generic: it.drug.generic, brand: it.drug.brand, home: false })),
     ...homeMeds,
   ];
   const ddi = [];
@@ -56,7 +56,7 @@ export function analyze(patient, basket) {
       const key = [it.drug.brand, inter.drug].sort().join('|');
       if (seen.has(key)) continue;
       seen.add(key);
-      ddi.push({ a: it.drug.brand, b: partner.brand, sev: inter.sev, text: inter.text, home: partner.home });
+      ddi.push({ a: it.drug.brand, b: partner.brand, sev: inter.sev, text: inter.text, home: partner.home, ids: [it.drug.id, partner.id].filter(Boolean) });
     }
   }
 
@@ -71,12 +71,29 @@ export function analyze(patient, basket) {
   return { pregnancy, allergy, expired, ddi, fdi, majorDDI, blocked };
 }
 
-// flat list of active hard-block reasons (for the override modal)
-export function blockReasons(a) {
-  const r = [];
-  a.pregnancy.forEach((x) => r.push(`Pregnancy: ${x.drug.brand} (${x.drug.preg})`));
-  a.allergy.forEach((x) => r.push(`Allergy (${x.allergy}): ${x.drug.brand}`));
-  a.expired.forEach((x) => r.push(`Expired stock: ${x.drug.brand} (exp ${x.drug.expiry})`));
-  a.majorDDI.forEach((x) => r.push(`Major interaction: ${x.a} ↔ ${x.b}`));
-  return r;
+// The red warnings, one entry each: { kind, text, effect, drugIds }. `text` and
+// its spelling must match sale_red_warnings() in migration 0017, because the
+// answers are matched to the server's warnings by `text`.
+// Why red warnings work the way they do: DECISIONS.md, entry 1.
+export function redWarnings(a) {
+  const pair = (x) => [x.a, x.b].sort().join(' ↔ ');
+  const all = [
+    ...a.pregnancy.map(({ drug }) => ({ kind: 'pregnancy', text: `Pregnancy: ${drug.brand} (${drug.preg})`, effect: drug.pregnancy, drugIds: [drug.id] })),
+    ...a.allergy.map(({ drug, allergy }) => ({ kind: 'allergy', text: `Allergy (${allergy}): ${drug.brand}`, effect: `Allergic reaction. ${drug.brand} is in the class ${drug.klass}.`, drugIds: [drug.id] })),
+    ...a.expired.map(({ drug }) => ({ kind: 'expired', text: `Expired stock: ${drug.brand} (exp ${drug.expiry})`, effect: 'The batch is past its expiry date.', drugIds: [drug.id] })),
+    ...a.majorDDI.map((x) => ({ kind: 'interaction', text: `Major interaction: ${pair(x)}`, effect: x.text, drugIds: x.ids })),
+  ];
+  // two drugs that list each other are one warning, not two
+  return all.filter((w, i) => all.findIndex((x) => x.text === w.text) === i);
+}
+
+// Marks answers the owner should look at: very short ones, and ones used word
+// for word on another sale. `rows` are the red_warnings rows being shown.
+export function answerFlag(row, rows) {
+  if (!row.answer) return null;
+  const norm = (s) => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const mine = norm(row.answer);
+  if (mine.split(' ').length < 3) return 'Short';
+  if (rows.some((r) => r.id !== row.id && r.tx !== row.tx && norm(r.answer) === mine)) return 'Copied';
+  return null;
 }

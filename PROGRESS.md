@@ -1,10 +1,19 @@
 # Therapion prototype — change batch (started 2026-06-13)
 
-## >>> RESUME / NEXT STEP (updated 2026-12-26)  —  ▶▶ Project lead: Anas Nweiran (`Umbra-XIII`). Therapion is owned by Anas Nweiran and his co-founder. Repo: `Umbra-XIII/Therapion-RX` (private). Audit 2026-12-23: install, lint, build, npm audit (0 issues) and dev server all pass. Anas and the co-founder are both Owners of the Supabase organization and both have Owner logins in the app. Migrations 0001–0016 applied. Audit 2026-12-26 done; its problems are being fixed one by one. Problem 1 (red-warning lock, migration 0017) is built and tested on a copy; waiting for Anas to approve applying 0017 and to try it. Still open: patient-erasure defect (fix = migration 0018, awaiting approval), a signed-in Settings save test, Academy screens not checked. The 7-point document review is complete and uploaded. Before real patient data: `compliance/Before-Real-Patients.md`. Next migration = 0018. Next: the remaining audit problems, then the first feature Anas authorizes (candidates: purchase requests/orders, Ph Mall, Ph Business) ◀◀
+## >>> RESUME / NEXT STEP (updated 2026-12-28)  —  ▶▶ Project lead: Anas Nweiran (`Umbra-XIII`). Therapion is owned by Anas Nweiran and his co-founder. Repo: `Umbra-XIII/Therapion-RX` (private). Audit 2026-12-23: install, lint, build, npm audit (0 issues) and dev server all pass. Anas and the co-founder are both Owners of the Supabase organization and both have Owner logins in the app. Migrations 0001–0016 applied. Audit 2026-12-26 done; its problems are being fixed one by one. Problem 1 (red warnings: Remove, Hold or Continue; migration 0017) is built and tested on a copy; Anas tried it on 2026-12-28 and approved adding it to the repo and the live database. The reasons for the design are in `DECISIONS.md`. Still open: patient-erasure defect (fix = migration 0018, awaiting approval), a signed-in Settings save test, Academy screens not checked. The 7-point document review is complete and uploaded. Before real patient data: `compliance/Before-Real-Patients.md`. Next migration = 0018. Next: the remaining audit problems, then the first feature Anas authorizes (candidates: purchase requests/orders, Ph Mall, Ph Business) ◀◀
+- **Red warnings: Remove, Hold or Continue (2026-12-28, Claude Opus 5.6):** decided by Anas after a
+  research review; the reasons, the rejected options and the signs for changing it are in
+  `DECISIONS.md` entry 1. The warning shows in the basket at the scan. Remove is one tap; Hold saves
+  the sale with the patient's name and next step; Continue is for the owner or a pharmacist, with one
+  answer per warning, or an emergency answer that is written later. Audit has a "Red warnings" history
+  (risk, outcome, answer, seconds, short, copied and missing answers), and the Dashboard shows missing
+  answers. Migration 0017 now adds `red_warnings`, `held_sales` and their functions. Tested on a local
+  Postgres copy as owner, pharmacist, assistant and delivery, with and without 0017; lint 0, build
+  green. NOT applied to the live database. `Therapion-app.html` is not regenerated yet.
 - **Red-warning lock (2026-12-26, Claude Opus 5.6):** rule from Anas: only the owner or a pharmacist
   may continue a sale after a red safety warning, with a typed reason. Migration
   `0017_red_warning_lock.sql` makes `complete_sale` work out the red warnings itself, refuse the sale
-  without an allowed role and a reason, and store both on the sale and in the audit log; direct
+  without an allowed role and a reason, and record both; direct
   inserts into `sales`/`sale_items` are closed. POS shows assistants and delivery staff a "Sale
   stopped" notice. `getMyStaff` now asks for the signed-in user's own row, because the lock depends
   on the right role. Tested on a local Postgres copy as owner, pharmacist, assistant and delivery

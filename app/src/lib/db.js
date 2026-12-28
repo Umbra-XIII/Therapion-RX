@@ -337,9 +337,9 @@ async function currentPharmacyId(sb) {
 // are read from `drugs` server-side, so the client's prices are never trusted.
 // Returns { ok, sale_id, tx, total, ... } or { ok:false, msg }.
 // ============================================================================
-export async function completeSaleRpc({ tx, patientId = null, patientLabel = null, discountPct = 0, payment = null, items = [], override = false, reason = null, alerts = null }) {
+export async function completeSaleRpc({ tx, patientId = null, patientLabel = null, discountPct = 0, payment = null, items = [], override = false, alerts = null, answers = null }) {
   const sb = requireSupabase();
-  return unwrap(await sb.rpc('complete_sale', {
+  const args = {
     p_tx: tx,
     p_items: items, // [{ drug_id, qty }]
     p_patient_id: patientId,
@@ -347,8 +347,69 @@ export async function completeSaleRpc({ tx, patientId = null, patientLabel = nul
     p_discount_pct: discountPct,
     p_payment: payment,
     p_override: override,
-    p_reason: reason,
     p_alerts: alerts,
+  };
+  if (!override) return unwrap(await sb.rpc('complete_sale', args));
+  try {
+    return unwrap(await sb.rpc('complete_sale', { ...args, p_answers: answers }));
+  } catch (e) {
+    if (!isMissingRpc(e)) throw e;
+    // 0017 not applied yet: the 0013 form takes one reason for the whole sale
+    return unwrap(await sb.rpc('complete_sale', { ...args, p_reason: answersText(answers) }));
+  }
+}
+
+const answersText = (answers) => Object.values(answers || {}).map((a) => a.answer || 'Emergency, no answer yet').join(' / ');
+
+// Red warnings and held sales (migration 0017). The reads return an empty list
+// until the migration is applied.
+async function rpcOrEmpty(call) {
+  try { return unwrap(await call); } catch (e) {
+    if (isMissingRpc(e) || e?.code === 'PGRST205' || e?.code === '42P01') return [];
+    throw e;
+  }
+}
+
+export async function listHeldSales() {
+  const rows = await rpcOrEmpty(requireSupabase().from('held_sales').select('*').order('created_at', { ascending: true }));
+  return rows.map((r) => ({
+    id: r.id, patientId: r.patient_id, label: r.label, items: r.items || [], discount: Number(r.discount_pct) || 0,
+    warnings: r.warnings || [], nextStep: r.next_step, heldBy: r.held_by, at: r.created_at,
+  }));
+}
+
+export async function holdSale({ id = null, patientId = null, label = null, nextStep = null, discountPct = 0, seconds = null, items }) {
+  return unwrap(await requireSupabase().rpc('hold_sale', {
+    p_items: items, p_patient_id: patientId, p_label: label, p_next_step: nextStep,
+    p_discount_pct: discountPct, p_seconds: seconds, p_id: id,
+  }));
+}
+
+export async function closeHeldSale(id, cancelled = false) {
+  return unwrap(await requireSupabase().rpc('close_held_sale', { p_id: id, p_cancelled: cancelled }));
+}
+
+export async function recordRedRemoval({ items, drugId, patientId = null, seconds = null }) {
+  return unwrap(await requireSupabase().rpc('record_red_removal', {
+    p_items: items, p_drug_id: drugId, p_patient_id: patientId, p_seconds: seconds,
+  }));
+}
+
+export async function listAnswersDue() {
+  const rows = await rpcOrEmpty(requireSupabase().rpc('red_answers_due'));
+  return rows.map((r) => ({ id: r.id, tx: r.tx_no, warning: r.warning, effect: r.effect, staff: r.staff_name, patient: r.patient_name, at: r.created_at }));
+}
+
+export async function answerRedWarning(id, answer) {
+  return unwrap(await requireSupabase().rpc('answer_red_warning', { p_id: id, p_answer: answer }));
+}
+
+export async function listRedWarnings(limit = 200) {
+  const rows = await rpcOrEmpty(requireSupabase().from('red_warnings').select('*, patients ( name )').order('created_at', { ascending: false }).limit(limit));
+  return rows.map((r) => ({
+    id: r.id, tx: r.tx_no, patient: r.patients?.name || null, staff: r.staff_name, kind: r.kind,
+    warning: r.warning, effect: r.effect, outcome: r.outcome, emergency: r.emergency, answer: r.answer,
+    answeredBy: r.answered_by, answeredAt: r.answered_at, seconds: r.seconds, at: r.created_at,
   }));
 }
 

@@ -3,8 +3,9 @@ import { g } from '../../theme.js';
 import { Chip, GhostButton } from '../../components/atoms.jsx';
 import { Card, CardHeader, RetryNotice } from '../../components/ui.jsx';
 import { AUDIT_TABS, SEV_COLOR } from '../../data/audit.js';
-import { listAudit } from '../../lib/db.js';
+import { listAudit, listRedWarnings } from '../../lib/db.js';
 import useLoad from '../../lib/useLoad.js';
+import { RedWarningHistory } from './RedWarnings.jsx';
 
 const th = { textAlign: 'left', padding: '8px 10px', fontSize: 10, letterSpacing: 0.4, color: g.faint, fontWeight: 800, borderBottom: `1px solid ${g.line}`, whiteSpace: 'nowrap' };
 const td = { padding: '8px 10px', fontSize: 12, color: g.text, borderBottom: `1px solid ${g.lineSoft}`, whiteSpace: 'nowrap' };
@@ -91,6 +92,7 @@ export default function Audit({ canAudit = true }) {
   const [tab, setTab] = useState(AUDIT_TABS[0].key);
   // swapping the fetch fn when canAudit flips triggers a refetch automatically
   const { data: rows, loading, error, retry: load } = useLoad(canAudit ? loadRows : loadNothing, []);
+  const red = useLoad(canAudit ? listRedWarnings : loadNothing, []);
   const active = AUDIT_TABS.find((t) => t.key === tab) || AUDIT_TABS[0];
 
   if (!canAudit) {
@@ -105,6 +107,8 @@ export default function Audit({ canAudit = true }) {
   return (
     <>
       <CardHeader icon="fingerprint" eyebrow="COMPLIANCE" title="Audit Trail & QA AI" right={<Chip color={g.green} icon="shield-check">Hash-chained · immutable</Chip>} />
+
+      <RedWarningHistory rows={red.data} loading={red.loading} error={red.error} onRetry={red.retry} />
 
       <Card style={{ marginBottom: 16 }}>
         <CardHeader icon="database" eyebrow="DETAILED LOGS" title="Audit records" />

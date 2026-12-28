@@ -47,7 +47,8 @@ reference when speccing the Marketplace/Sourcing waves.
   0001–0016 are applied (0016 applied and verified 2026-12-23). `app/.env` (gitignored)
   holds URL + anon key.
 - Repo is PRIVATE — keep it that way until launch.
-- Docs in repo root: `PROGRESS.md` (the log + RESUME pointer), `CODE-REVIEW.md`,
+- Docs in repo root: `PROGRESS.md` (the log + RESUME pointer), `DECISIONS.md` (why features work the
+  way they do; read the entry before changing one, add an entry for each new choice), `CODE-REVIEW.md`,
   `Therapion-Architecture-Roadmap.md`, `compliance/Therapion-DPIA.md`.
 - Root `Therapion.html` = the OLD pre-React prototype (reference only — NEVER write onto it).
   `Therapion-app.html` = the generated single-file export of the live app (regenerate it).
