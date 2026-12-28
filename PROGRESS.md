@@ -2,8 +2,11 @@
 
 ## >>> RESUME / NEXT STEP (updated 2026-12-28)  —  ▶▶ Project lead: Anas Nweiran (`Umbra-XIII`). Therapion is owned by Anas Nweiran and his co-founder. Repo: `Umbra-XIII/Therapion-RX` (private). Audit 2026-12-23: install, lint, build, npm audit (0 issues) and dev server all pass. Anas and the co-founder are both Owners of the Supabase organization and both have Owner logins in the app. Migrations 0001–0017 applied. Audit 2026-12-26 done; its problems are being fixed one by one. Problem 1 (red warnings: Remove, Hold or Continue; migration 0017) was tried and accepted by Anas on 2026-12-28; it is in the repo and 0017 is on the live database. Anas signed in on the live app as owner on 2026-12-28 and approved the warning on the cash screen; Remove was then used on the live database and recorded correctly; Hold and Continue have not been used there yet. The reasons for the design are in `DECISIONS.md`. Stock per batch and the block on expired medicine (migration 0018, `DECISIONS.md` entry 2) are built and tested on a copy, waiting for Anas to try them; 0018 is NOT on the live database. Still open: patient-erasure defect (fix = migration 0019, awaiting approval), a signed-in Settings save test, Academy screens not checked. The 7-point document review is complete and uploaded. Before real patient data: `compliance/Before-Real-Patients.md`. Next migration = 0019. Next: the remaining audit problems, then the first feature Anas authorizes (candidates: purchase requests/orders, Ph Mall, Ph Business) ◀◀
 - **Finding drugs, readable lists, clearer batch note (2026-12-28, Claude Opus 5.6):** asked for by
-  Anas after trying the stock-per-batch trial. Inventory has one search bar (drug name,
-  ingredient, batch, barcode; not the strength or notes, so "do" finds Panadol and not "mcg/dose") with lists for category, Rx/OTC and supplier in All stock, Dispatch, Receiving and
+  Anas after trying the stock-per-batch trial. Inventory has one search bar that
+  looks in the drug name, strength, ingredient, class, category, form, barcode, supplier, batch number
+  and expiry (2027-02 or 02/2027), and highlights the matching letters in every result; a match that is
+  not on the line is written under the drug name. Drug-name matches come first. The search is in
+  `lib/find.js`. Storage text, receiving date and quantities do not bring up results. It comes with lists for category, Rx/OTC and supplier in All stock, Dispatch, Receiving and
   Expiring & Quarantine, plus quick buttons with counts. Categories are worked out from the drug class
   (`categoryOf` in `data/drugs.js`). Receiving now starts at "Choose a drug"; before, the first drug
   was already chosen. The opened dropdown lists were white with pale text in dark mode; the fix is in

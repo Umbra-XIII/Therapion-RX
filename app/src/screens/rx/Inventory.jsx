@@ -7,6 +7,7 @@ import { INSPECTION_CHECKS } from '../../data/inventory.js';
 import { categoryOf } from '../../data/drugs.js';
 import { useInventory, refreshInventory, dispatchStock, receiveStock, disposeStock, expiryStatus, stockStatus, storageOf, monthsToExpiry, batchLines } from '../../lib/inventory.js';
 import { isExpired, parseExpiry, takeFirst } from '../../lib/batches.js';
+import { hits, matchText, hiddenMatches, supplierOf, byName } from '../../lib/find.js';
 
 const EXP_COLOR = { EXPIRED: g.red, '< 1 MONTH': g.orange, '< 3 MONTHS': g.amber, OK: g.green };
 const STATUS_COLOR = { OUT: g.red, LOW: g.amber, OK: g.green };
@@ -24,21 +25,27 @@ const TABS = [
 
 /* ---------- search and filters, shared by the tabs ---------- */
 const NO_FIND = { q: '', category: '', type: '', supplier: '' };
-const lower = (s) => (s || '').toLowerCase();
-const words = (q) => lower(q).split(/\s+/).filter(Boolean);
-// Letters look at the drug's name and ingredient only. A word with a digit can also be a batch number or
-// barcode (from 4 digits). The strength only narrows a search that already found the name ("panadol 500").
-function matchText(d, batches, q) {
-  const list = words(q);
-  const name = lower(`${d.brand} ${d.generic}`);
-  const code = (w) => /\d/.test(w) && ((w.length > 3 && lower(d.barcode).startsWith(w)) || batches.some((b) => lower(b.batch).startsWith(w) || lower(b.batch).split('-').some((part) => part.startsWith(w))));
-  const found = (w) => name.includes(w) || code(w);
-  return !list.length || (list.some(found) && list.every((w) => found(w) || lower(d.strength).includes(w)));
-}
 const matchLists = (d, find) => (!find.category || categoryOf(d) === find.category) && (!find.type || d.type === find.type) && (!find.supplier || d.supplier === find.supplier);
 const matchDrug = (d, find) => matchLists(d, find) && matchText(d, d.batches, find.q);
 // for a list with one line per batch: a batch number finds that batch only
 const matchBatch = (b, find) => matchLists(b.drug, find) && matchText(b.drug, [b], find.q);
+
+// a text with the searched letters highlighted
+function Mark({ text, q, isExpiry }) {
+  const out = [];
+  let at = 0;
+  for (const [from, to] of hits(text, q, isExpiry)) {
+    out.push(text.slice(at, from), <mark key={from} style={{ background: g.amber, color: g.ink, borderRadius: 3, padding: '0 1px' }}>{text.slice(from, to)}</mark>);
+    at = to;
+  }
+  return <>{out}{String(text ?? '').slice(at)}</>;
+}
+// what matched when it is not on the line itself, e.g. "Ingredient: Salbutamol"
+function Also({ d, batches = d.batches, q, shown }) {
+  return hiddenMatches(d, batches, q, shown).map((x) => (
+    <div key={x.label + x.text} style={{ color: g.dim, fontWeight: 400, fontSize: 11 }}>{x.label}: <Mark text={x.text} q={q} isExpiry={x.isExpiry} /></div>
+  ));
+}
 
 // `states` are the tab's own quick filters: [{ key, label, count, color }].
 function FindBar({ inv, find, setFind, states = [], state, setState, shown, total, unit = 'drugs' }) {
@@ -56,7 +63,7 @@ function FindBar({ inv, find, setFind, states = [], state, setState, shown, tota
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <div style={{ position: 'relative', flex: '3 1 260px' }}>
           <span style={{ position: 'absolute', left: 12, top: 10, color: g.faint }}><Icon name="search" size={15} /></span>
-          <input value={find.q} onChange={set('q')} aria-label="Search" placeholder="Search drug name, ingredient, batch or barcode" style={{ ...field, width: '100%', paddingLeft: 36 }} />
+          <input value={find.q} onChange={set('q')} aria-label="Search" placeholder="Search drug, batch, expiry, supplier, barcode…" style={{ ...field, width: '100%', paddingLeft: 36 }} />
         </div>
         {pick('category', 'All categories', options(categoryOf))}
         {pick('type', 'Rx and OTC', options((d) => d.type))}
@@ -100,7 +107,7 @@ function AllStock({ inv, find, setFind }) {
   const found = inv.filter((d) => matchDrug(d, find));
   const states = STOCK_STATES.map((f) => ({ ...f, count: found.filter(f.test).length }));
   const first = (d) => d.batches[0]?.expiry || '9999';
-  const rows = (state ? found.filter(STOCK_STATES.find((f) => f.key === state).test) : found).sort((a, b) => first(a).localeCompare(first(b)));
+  const rows = (state ? found.filter(STOCK_STATES.find((f) => f.key === state).test) : found).sort((a, b) => byName(find.q)(a, b) || first(a).localeCompare(first(b)));
   return (
     <Card>
       <CardHeader icon="boxes" eyebrow="GDSP · FEFO" title="All stock" right={<Chip color={g.violet}>{inv.length} SKUs · {batchLines(inv).length} batches</Chip>} />
@@ -116,8 +123,9 @@ function AllStock({ inv, find, setFind }) {
                 <Fragment key={d.id}>
                   <tr style={{ background: g.fill }}>
                     <td style={{ ...td, color: g.head, fontWeight: 700 }}>
-                      {d.brand} <span style={{ color: g.faint, fontWeight: 400 }}>{d.strength}</span>
-                      <div style={{ color: g.faint, fontWeight: 400, fontSize: 11 }}>{storageOf(d)}</div>
+                      <Mark text={d.brand} q={find.q} /> <span style={{ color: g.faint, fontWeight: 400 }}><Mark text={d.strength} q={find.q} /></span>
+                      <div style={{ color: g.faint, fontWeight: 400, fontSize: 11 }}><Mark text={storageOf(d)} q={find.q} /></div>
+                      <Also d={d} q={find.q} shown={[...(d.batches.length ? ['supplier'] : []), ...d.batches.map((b) => b.batch)]} />
                     </td>
                     <td colSpan={4} style={{ ...td, color: g.faint, fontSize: 11.5 }}>{d.batches.length === 1 ? '1 batch' : `${d.batches.length} batches`}</td>
                     <td style={{ ...td, fontWeight: 800, color: g.head }}>{d.shelfQty}</td>
@@ -133,10 +141,10 @@ function AllStock({ inv, find, setFind }) {
                     return (
                       <tr key={b.batch}>
                         <td style={td} />
-                        <td style={{ ...td, color: g.head, fontWeight: 700 }}>{b.batch}{next && <span style={{ color: g.green, fontSize: 11, fontWeight: 700 }}> · sold next</span>}</td>
-                        <td style={td}><StatusBadge color={EXP_COLOR[es]}>{b.expiry}{es !== 'OK' ? ` · ${es}` : ''}</StatusBadge></td>
+                        <td style={{ ...td, color: g.head, fontWeight: 700 }}><Mark text={b.batch} q={find.q} />{next && <span style={{ color: g.green, fontSize: 11, fontWeight: 700 }}> · sold next</span>}</td>
+                        <td style={td}><StatusBadge color={EXP_COLOR[es]}><Mark text={b.expiry} q={find.q} isExpiry />{es !== 'OK' ? ` · ${es}` : ''}</StatusBadge></td>
                         <td style={{ ...td, color: g.faint, fontSize: 11.5 }}>{b.receivedAt ? new Date(b.receivedAt).toLocaleDateString('en-GB') : 'opening stock'}</td>
-                        <td style={{ ...td, color: g.faint, fontSize: 11.5 }}>{b.supplier || d.supplier || '—'}</td>
+                        <td style={{ ...td, color: g.faint, fontSize: 11.5 }}>{supplierOf(d, b) ? <Mark text={supplierOf(d, b)} q={find.q} /> : '—'}</td>
                         <td style={{ ...td, color: dead ? g.red : g.text }}>{b.shelfQty}</td>
                         <td style={{ ...td, color: dead ? g.red : g.text }}>{b.whQty}</td>
                         <td style={{ ...td, color: b.quarantined ? g.amber : g.faint }}>{b.quarantined || '—'}</td>
@@ -166,7 +174,7 @@ function Dispatch({ inv, who, flash, find, setFind }) {
   const [state, setState] = useState('');
   const found = inv.filter((d) => matchDrug(d, find));
   const states = DISPATCH_STATES.map((f) => ({ ...f, count: found.filter(f.test).length }));
-  const rows = state ? found.filter(DISPATCH_STATES.find((f) => f.key === state).test) : found;
+  const rows = (state ? found.filter(DISPATCH_STATES.find((f) => f.key === state).test) : found).sort(byName(find.q));
   const [qty, setQty] = useState({});
   const setQ = (id, v) => setQty((p) => ({ ...p, [id]: v }));
   const doDispatch = async (d) => {
@@ -192,9 +200,12 @@ function Dispatch({ inv, who, flash, find, setFind }) {
               const expired = d.whQty === 0 && d.batches.some((b) => b.whQty > 0);
               return (
                 <tr key={d.id}>
-                  <td style={{ ...td, color: g.head, fontWeight: 700 }}>{d.brand} <span style={{ color: g.faint, fontWeight: 400 }}>{d.strength}</span></td>
+                  <td style={{ ...td, color: g.head, fontWeight: 700 }}>
+                    <Mark text={d.brand} q={find.q} /> <span style={{ color: g.faint, fontWeight: 400 }}><Mark text={d.strength} q={find.q} /></span>
+                    <Also d={d} q={find.q} shown={take.map((b) => b.batch)} />
+                  </td>
                   <td style={{ ...td, color: g.dim, fontSize: 11.5 }}>
-                    {take.length === 0 ? '—' : take.map((b) => <div key={b.batch}>{b.qty} × batch <b style={{ color: g.head }}>{b.batch}</b> · exp {b.expiry}</div>)}
+                    {take.length === 0 ? '—' : take.map((b) => <div key={b.batch}>{b.qty} × batch <b style={{ color: g.head }}><Mark text={b.batch} q={find.q} /></b> · exp <Mark text={b.expiry} q={find.q} isExpiry /></div>)}
                   </td>
                   <td style={{ ...td, fontWeight: 800, color: g.cyan, fontSize: 14 }}>{d.whQty}</td>
                   <td style={{ ...td, color: g.faint }}><Icon name="arrow-right" size={14} /></td>
@@ -226,9 +237,9 @@ function Receiving({ inv, flash, find, setFind }) {
   const [batch, setBatch] = useState('');
   const [expText, setExpText] = useState('');
   const [checks, setChecks] = useState({});
-  const found = inv.filter((d) => matchDrug(d, find));
+  const found = inv.filter((d) => matchDrug(d, find)).sort(byName(find.q));
   // a chosen drug stays in the list while searching, so the choice never changes by itself
-  const choices = inv.filter((d) => d.id === id || found.includes(d));
+  const choices = [...found, ...inv.filter((d) => d.id === id && !found.includes(d))];
   const item = inv.find((d) => d.id === id);
   const expiry = parseExpiry(expText);
   const lot = batch.trim().toUpperCase();
@@ -260,6 +271,17 @@ function Receiving({ inv, flash, find, setFind }) {
       <CardHeader icon="clipboard-check" eyebrow="GOODS-IN · GDSP" title="Receiving inspection" />
       <GdspNote>Incoming stock is inspected on arrival. Every batch number gets its own line under the drug, with its own expiry. Stock only enters dispensable warehouse quantity when <b>all checks pass</b>; otherwise it is quarantined pending review.</GdspNote>
       <FindBar inv={inv} find={find} setFind={setFind} shown={found.length} total={inv.length} />
+      {find.q.trim() && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 8, marginBottom: 14, maxHeight: 260, overflowY: 'auto' }}>
+          {found.map((d) => (
+            <button key={d.id} type="button" aria-pressed={d.id === id} onClick={() => setId(d.id)} className="clk" style={{ textAlign: 'left', padding: '9px 12px', borderRadius: 11, background: g.fill, border: `1px solid ${d.id === id ? g.violet : g.line}`, color: g.head, fontSize: 13, fontWeight: 700 }}>
+              <Mark text={d.brand} q={find.q} /> <span style={{ color: g.faint, fontWeight: 400 }}><Mark text={d.strength} q={find.q} /></span>{d.id === id && <span style={{ color: g.violet, fontSize: 11 }}> · chosen</span>}
+              <Also d={d} q={find.q} />
+            </button>
+          ))}
+          {found.length === 0 && <Nothing />}
+        </div>
+      )}
       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 10, marginBottom: 8 }} className="two-col">
         <label><div style={lbl}>Drug</div>
           <select value={id} onChange={(e) => setId(e.target.value)} style={{ ...field, width: '100%' }}>
@@ -315,7 +337,7 @@ function Expiring({ inv, flash, find, setFind }) {
   const flagged = batchLines(inv).filter((b) => expiryStatus(b.expiry) !== 'OK' || b.quarantined > 0);
   const found = flagged.filter((b) => matchBatch(b, find));
   const states = EXPIRING_STATES.map((f) => ({ ...f, count: found.filter((b) => inState(b, f.key)).length }));
-  const rows = state ? found.filter((b) => inState(b, state)) : found;
+  const rows = (state ? found.filter((b) => inState(b, state)) : found).sort(byName(find.q, (b) => b.drug));
   const writeOff = async (b) => {
     setAsking(null);
     let r;
@@ -341,16 +363,17 @@ function Expiring({ inv, flash, find, setFind }) {
             <div key={b.key} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '11px 13px', borderRadius: 12, background: expired ? tint(g.red, 0.08) : g.fill, border: `1px solid ${expired ? tint(g.red, 0.3) : g.line}` }}>
               <IconTile icon="pill" grad={expired ? g.gHot : g.gViolet} size={34} radius={10} iconSize={16} />
               <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: g.head }}>{b.drug.brand} {b.drug.strength}</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: g.head }}><Mark text={b.drug.brand} q={find.q} /> <Mark text={b.drug.strength} q={find.q} /></div>
                 <div style={{ fontSize: 11, color: g.faint }}>shelf {b.shelfQty} · WH {b.whQty}{b.quarantined ? ` · quarantined ${b.quarantined}` : ''}</div>
+                <Also d={b.drug} batches={[b]} q={find.q} shown={[b.batch]} />
               </div>
               <div style={{ width: 130 }}>
                 <div style={{ fontSize: 11, color: g.faint }}>Batch</div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: g.head }}>{b.batch}</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: g.head }}><Mark text={b.batch} q={find.q} /></div>
               </div>
               <div style={{ width: 80 }}>
                 <div style={{ fontSize: 11, color: g.faint }}>Expiry</div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: g.head }}>{b.expiry}</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: g.head }}><Mark text={b.expiry} q={find.q} isExpiry /></div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 12, width: 330 }}>
                 <StatusBadge color={EXP_COLOR[es]}>{es}</StatusBadge>
