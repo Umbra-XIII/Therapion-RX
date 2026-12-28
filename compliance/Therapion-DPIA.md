@@ -261,7 +261,7 @@ This DPIA is reviewed:
 |---|----------|--------|
 | 1 | Legal basis = Art. 9(2)(h) health care + 6(1)(b)/(c); marketing under 6(1)(a) consent | ✅ Confirmed (ratify with counsel) |
 | 2 | Retention: patient records min. 10 yrs from last dispense; loyalty 24 mo; logs 12 mo | ✅ Set (confirm vs national law) |
-| 3 | Data-subject rights: export + erasure live in app | ✅ Built (export + erasure). Known defect 2026-12-23: erasure is refused for a patient who has sales; fix pending (0019) |
+| 3 | Data-subject rights: export + erasure live in app | ✅ Built (export + erasure). Known defect 2026-12-23: erasure is refused for a patient who has sales; fix pending (planned migration 0020) |
 | 4 | DPO appointment | ⏳ Required before production scale |
 | 5 | Encryption + backend + strong auth | ⏳ Partly done: Supabase backend (Frankfurt) with real sign-in and RLS is live; production hardening (MFA, password policy, backups, DPAs) still open |
 | 6 | Privacy notice (Art. 13) + AI identifier guard (Chapter V) | Privacy notice: ✅ built (the new-patient save in POS requires it). AI identifier guard: built in the June 2026 prototype, not present in the current app, which makes no AI calls; ⏳ must be rebuilt before real AI is connected |

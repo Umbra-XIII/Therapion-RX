@@ -44,7 +44,7 @@ reference when speccing the Marketplace/Sourcing waves.
 
 - Frontend: `app/` — Vite 8 + React 19 + lucide-react. Run: `npm run dev --prefix app`.
 - Backend: LIVE Supabase, Frankfurt, project ref `zhccqkkruseswjqsabdb`. Migrations
-  0001–0018 are applied (0018 applied and verified 2026-12-28). `app/.env` (gitignored)
+  0001–0019 are applied (0019 applied and verified 2026-12-28). `app/.env` (gitignored)
   holds URL + anon key.
 - Repo is PRIVATE — keep it that way until launch.
 - Docs in repo root: `PROGRESS.md` (the log + RESUME pointer), `DECISIONS.md` (why features work the
