@@ -42,7 +42,7 @@ html, body, #root { min-height: 100%; }
 body { margin: 0; background: var(--bg); }
 
 .thp, .thp * { font-family: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif; }
-.thp { -webkit-font-smoothing: antialiased; color: var(--text); }
+.thp { -webkit-font-smoothing: antialiased; color: var(--text); color-scheme: dark; }
 .orb { font-family: 'Orbitron', 'Chakra Petch', sans-serif; }
 .brandword { text-shadow: 0 0 26px rgba(255, 46, 166, 0.45), 0 0 8px rgba(155, 92, 255, 0.5); }
 .thp.theme-light .brandword { text-shadow: none; }
@@ -53,6 +53,10 @@ body { margin: 0; background: var(--bg); }
 .thp ::-webkit-scrollbar-thumb:hover { background: linear-gradient(#27e0ff, #4b6dff); }
 .thp ::selection { background: rgba(255, 46, 166, 0.35); }
 .thp input, .thp textarea, .thp button { font-family: inherit; outline: none; }
+/* the opened list of a <select> is drawn by the browser: without these it is white in dark mode */
+.thp select option, .thp select optgroup { background: var(--panelSolid); color: var(--text); }
+.thp select option:checked { color: var(--head); font-weight: 700; }
+.thp select option:disabled { color: var(--faint); }
 .thp input::placeholder, .thp textarea::placeholder { color: var(--faint); }
 
 .tg { background: linear-gradient(135deg, #4b6dff 0%, #9b5cff 46%, #ff2ea6 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }

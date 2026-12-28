@@ -241,5 +241,19 @@ export function pregColor(preg) {
 export const SEV_COLOR = { Major: g.red, Moderate: g.amber, Minor: g.cyan };
 
 // Rx → violet, OTC → teal
+// Shelf categories for finding a drug quickly, read from its therapeutic class.
+// A class that fits none of them shows as "Other".
+const CATEGORIES = [
+  ['Antibiotics', /antibiotic/i],
+  ['Blood thinners', /anticoagulant|antiplatelet/i],
+  ['Breathing', /β2-agonist|bronchodilator|inhaled/i],
+  ['Diabetes', /antihyperglycemic|insulin|diabet/i],
+  ['Heart & cholesterol', /ACE inhibitor|statin|calcium channel|β-blocker|diuretic|angiotensin/i],
+  ['Hormones', /hormone/i],
+  ['Pain & fever', /NSAID|analgesic|antipyretic/i],
+  ['Stomach', /proton pump|antacid|H2/i],
+];
+export const categoryOf = (drug) => CATEGORIES.find(([, re]) => re.test(drug.klass || ''))?.[0] || 'Other';
+
 export const typeColor = (type) => (type === 'OTC' ? g.teal : g.violet);
 export const typeGrad = (type) => (type === 'OTC' ? g.gTeal : g.gViolet);

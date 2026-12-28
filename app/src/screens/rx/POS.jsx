@@ -100,6 +100,40 @@ function PatientCard({ patientId, setPatientId, patient, patients, onAddPatient 
 }
 
 /* ---------------- basket ---------------- */
+// Which box to take from the shelf. One batch: a clear cyan line. More than one
+// batch: a filled amber box, because the units must come from different boxes.
+function BatchNote({ drug, qty }) {
+  const take = takeFirst(drug, qty);
+  const missing = drug.shelfExpired ? 0 : qty - take.reduce((n, b) => n + b.qty, 0);
+  if (take.length === 0 && missing <= 0) return null;
+  const many = take.length > 1;
+  const color = many || missing > 0 ? g.amber : g.cyan;
+  return (
+    <div style={{ flexBasis: '100%', borderRadius: 11, overflow: 'hidden', border: `${many ? 2 : 1}px solid ${color}`, background: tint(color, 0.12) }}>
+      {many && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 12px', background: color, color: g.ink, fontSize: 13.5, fontWeight: 800 }}>
+          <Icon name="boxes" size={17} />Take from {take.length} different batches
+        </div>
+      )}
+      {take.map((b) => (
+        <div key={b.batch} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: many ? '8px 12px' : '7px 12px', color: g.head, fontSize: 14 }}>
+          {!many && <Icon name="package" size={16} style={{ color }} />}
+          {many
+            ? <span style={{ minWidth: 34, padding: '2px 9px', borderRadius: 8, background: color, color: g.ink, fontSize: 15, fontWeight: 800, textAlign: 'center' }}>{b.qty}</span>
+            : <span style={{ color: g.dim }}>Take batch</span>}
+          <b style={{ fontSize: 16, letterSpacing: 0.4 }}>{b.batch}</b>
+          <span style={{ marginLeft: 'auto', fontSize: 13, color: g.text }}>exp <b>{b.expiry}</b></span>
+        </div>
+      ))}
+      {missing > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 12px', color: g.head, fontSize: 13, fontWeight: 700 }}>
+          <Icon name="triangle-alert" size={16} style={{ color: g.amber }} />{missing} missing on the shelf.{drug.whQty > 0 ? ` ${drug.whQty} in the warehouse: dispatch first.` : ' None in the warehouse.'}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function BasketCard({ basket, setQty, removeDrug, addDrug, discount, setDiscount, totals, blocked, warning, onComplete, drugs, busy }) {
   const [q, setQ] = useState('');
   const results = q.trim()
@@ -137,13 +171,10 @@ function BasketCard({ basket, setQty, removeDrug, addDrug, discount, setDiscount
 
       {basket.length === 0 && <div style={{ fontSize: 12.5, color: g.faint, padding: '10px 0' }}>Basket is empty — search to add items.</div>}
       {basket.map(({ drug, qty }) => (
-        <div key={drug.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: `1px solid ${g.lineSoft}` }}>
+        <div key={drug.id} style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: '10px 0', borderBottom: `1px solid ${g.lineSoft}` }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: g.head }}>{drug.brand} <span style={{ color: g.faint, fontWeight: 500 }}>{drug.strength}</span></div>
             <div style={{ fontSize: 11, color: g.faint }}>{money(drug.price)} each</div>
-            {takeFirst(drug, qty).map((b, i, all) => (
-              <div key={b.batch} style={{ fontSize: 11, color: g.dim }}>Take batch <b style={{ color: g.head }}>{b.batch}</b> · exp {b.expiry}{all.length > 1 ? ` · ${b.qty} units` : ''}</div>
-            ))}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <button onClick={() => setQty(drug.id, qty - 1)} className="clk" style={stepBtn}>−</button>
@@ -152,6 +183,7 @@ function BasketCard({ basket, setQty, removeDrug, addDrug, discount, setDiscount
           </div>
           <span style={{ width: 70, textAlign: 'right', fontWeight: 700, color: g.cyan }}>{money(drug.price * qty)}</span>
           <button onClick={() => removeDrug(drug.id)} className="clk" title="Remove" style={{ background: 'transparent', border: 'none', color: g.faint, cursor: 'pointer', display: 'grid', placeItems: 'center' }}><Icon name="trash" size={15} /></button>
+          <BatchNote drug={drug} qty={qty} />
         </div>
       ))}
 

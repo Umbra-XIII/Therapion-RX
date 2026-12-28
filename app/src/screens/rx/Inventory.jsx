@@ -4,6 +4,7 @@ import Icon from '../../components/Icon.jsx';
 import { Chip, GhostButton, PrimaryButton, IconTile } from '../../components/atoms.jsx';
 import { Card, CardHeader, StatusBadge } from '../../components/ui.jsx';
 import { INSPECTION_CHECKS } from '../../data/inventory.js';
+import { categoryOf } from '../../data/drugs.js';
 import { useInventory, refreshInventory, dispatchStock, receiveStock, disposeStock, expiryStatus, stockStatus, storageOf, monthsToExpiry, batchLines } from '../../lib/inventory.js';
 import { isExpired, parseExpiry, takeFirst } from '../../lib/batches.js';
 
@@ -21,6 +22,61 @@ const TABS = [
   { key: 'expiring', label: 'Expiring & Quarantine' },
 ];
 
+/* ---------- search and filters, shared by the tabs ---------- */
+const NO_FIND = { q: '', category: '', type: '', supplier: '' };
+const lower = (s) => (s || '').toLowerCase();
+const words = (q) => lower(q).split(/\s+/).filter(Boolean);
+const drugText = (d) => lower([d.brand, d.generic, d.strength, d.form, d.klass, categoryOf(d), d.barcode, d.shelfLoc].join(' '));
+
+function matchDrug(d, find) {
+  if (find.category && categoryOf(d) !== find.category) return false;
+  if (find.type && d.type !== find.type) return false;
+  if (find.supplier && d.supplier !== find.supplier) return false;
+  const text = `${drugText(d)} ${d.batches.map((b) => lower(b.batch)).join(' ')}`;
+  return words(find.q).every((w) => text.includes(w));
+}
+// for a list with one line per batch: a batch number finds that batch only
+const matchBatch = (b, find) => matchDrug(b.drug, find) && words(find.q).every((w) => `${drugText(b.drug)} ${lower(b.batch)}`.includes(w));
+
+// `states` are the tab's own quick filters: [{ key, label, count, color }].
+function FindBar({ inv, find, setFind, states = [], state, setState, shown, total, unit = 'drugs' }) {
+  const set = (key) => (e) => setFind({ ...find, [key]: e.target.value });
+  const options = (of) => [...new Set(inv.map(of).filter(Boolean))].sort();
+  const active = Object.values(find).some(Boolean) || !!state;
+  const pick = (key, label, list) => (
+    <select value={find[key]} onChange={set(key)} aria-label={label} style={{ ...field, flex: '1 1 140px', borderColor: find[key] ? g.violet : g.line }}>
+      <option value="">{label}</option>
+      {list.map((v) => <option key={v} value={v}>{v}</option>)}
+    </select>
+  );
+  return (
+    <div style={{ marginBottom: 14, display: 'grid', gap: 9 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ position: 'relative', flex: '3 1 260px' }}>
+          <span style={{ position: 'absolute', left: 12, top: 10, color: g.faint }}><Icon name="search" size={15} /></span>
+          <input value={find.q} onChange={set('q')} aria-label="Search" placeholder="Search name, ingredient, batch or barcode" style={{ ...field, width: '100%', paddingLeft: 36 }} />
+        </div>
+        {pick('category', 'All categories', options(categoryOf))}
+        {pick('type', 'Rx and OTC', options((d) => d.type))}
+        {pick('supplier', 'All suppliers', options((d) => d.supplier))}
+      </div>
+      <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', alignItems: 'center' }}>
+        {states.map((f) => {
+          const on = state === f.key;
+          return (
+            <button key={f.key} type="button" aria-pressed={on} onClick={() => setState(on ? '' : f.key)} className="clk" style={{ padding: '5px 11px', borderRadius: 999, fontSize: 12, fontWeight: 700, color: on ? g.ink : g.text, background: on ? f.color : g.fill, border: `1px solid ${on ? f.color : g.line}` }}>
+              {f.label} <span style={{ color: on ? g.ink : g.dim }}>{f.count}</span>
+            </button>
+          );
+        })}
+        <span role="status" style={{ marginLeft: 'auto', fontSize: 12, color: active ? g.head : g.faint }}>{active ? `Showing ${shown} of ${total} ${unit}` : `${total} ${unit}`}</span>
+        {active && <GhostButton icon="x" onClick={() => { setFind(NO_FIND); setState?.(''); }} style={{ padding: '5px 10px', fontSize: 12 }}>Clear</GhostButton>}
+      </div>
+    </div>
+  );
+}
+const Nothing = () => <div style={{ color: g.dim, fontSize: 13, padding: '14px 4px' }}>Nothing matches this search. Change it or tap Clear.</div>;
+
 function GdspNote({ children }) {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '9px 12px', borderRadius: 11, background: tint(g.cyan, 0.08), border: `1px solid ${tint(g.cyan, 0.25)}`, marginBottom: 14, fontSize: 12, color: g.dim, lineHeight: 1.5 }}>
@@ -31,13 +87,23 @@ function GdspNote({ children }) {
 }
 
 /* ---------- All stock: a drug, and one line under it for each batch ---------- */
-function AllStock({ inv }) {
+const STOCK_STATES = [
+  { key: 'low', label: 'Low or out', color: g.amber, test: (d) => stockStatus(d) !== 'OK' },
+  { key: 'soon', label: 'Expiring soon', color: g.orange, test: (d) => d.batches.some((b) => ['< 1 MONTH', '< 3 MONTHS'].includes(expiryStatus(b.expiry))) },
+  { key: 'expired', label: 'Expired', color: g.red, test: (d) => d.batches.some((b) => isExpired(b.expiry)) },
+  { key: 'quarantine', label: 'Quarantine', color: g.violet, test: (d) => d.quarantined > 0 },
+];
+function AllStock({ inv, find, setFind }) {
+  const [state, setState] = useState('');
+  const found = inv.filter((d) => matchDrug(d, find));
+  const states = STOCK_STATES.map((f) => ({ ...f, count: found.filter(f.test).length }));
   const first = (d) => d.batches[0]?.expiry || '9999';
-  const rows = [...inv].sort((a, b) => first(a).localeCompare(first(b)));
+  const rows = (state ? found.filter(STOCK_STATES.find((f) => f.key === state).test) : found).sort((a, b) => first(a).localeCompare(first(b)));
   return (
     <Card>
       <CardHeader icon="boxes" eyebrow="GDSP · FEFO" title="All stock" right={<Chip color={g.violet}>{inv.length} SKUs · {batchLines(inv).length} batches</Chip>} />
       <GdspNote>Every batch has its own line under its drug, earliest expiry first (<b>FEFO</b>). The drug&apos;s own numbers count in-date stock only: expired batches can&apos;t be sold or dispatched.</GdspNote>
+      <FindBar inv={inv} find={find} setFind={setFind} states={states} state={state} setState={setState} shown={rows.length} total={inv.length} />
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 900 }}>
           <thead><tr><th style={th}>Drug</th><th style={th}>Batch</th><th style={th}>Expiry</th><th style={th}>Received</th><th style={th}>Supplier</th><th style={th}>Shelf</th><th style={th}>WH</th><th style={th}>Quarantine</th><th style={th}>Min</th><th style={th}>Status</th></tr></thead>
@@ -84,12 +150,21 @@ function AllStock({ inv }) {
           </tbody>
         </table>
       </div>
+      {rows.length === 0 && inv.length > 0 && <Nothing />}
     </Card>
   );
 }
 
 /* ---------- Dispatch (WH → shelf) ---------- */
-function Dispatch({ inv, who, flash }) {
+const DISPATCH_STATES = [
+  { key: 'need', label: 'Shelf low, stock in warehouse', color: g.amber, test: (d) => stockStatus(d) !== 'OK' && d.whQty > 0 },
+  { key: 'empty', label: 'Nothing to dispatch', color: g.red, test: (d) => d.whQty === 0 },
+];
+function Dispatch({ inv, who, flash, find, setFind }) {
+  const [state, setState] = useState('');
+  const found = inv.filter((d) => matchDrug(d, find));
+  const states = DISPATCH_STATES.map((f) => ({ ...f, count: found.filter(f.test).length }));
+  const rows = state ? found.filter(DISPATCH_STATES.find((f) => f.key === state).test) : found;
   const [qty, setQty] = useState({});
   const setQ = (id, v) => setQty((p) => ({ ...p, [id]: v }));
   const doDispatch = async (d) => {
@@ -104,11 +179,12 @@ function Dispatch({ inv, who, flash }) {
     <Card>
       <CardHeader icon="arrow-right-left" eyebrow="WAREHOUSE → PHARMACY" title="Dispatch stock" />
       <GdspNote>Moves units from warehouse to the pharmacy shelf and decrements WH live. <b>FEFO</b>: the batch that expires first goes first, and the list shows which one to take. Expired batches can&apos;t be dispatched. Every move is QA-signed and written to the audit log.</GdspNote>
+      <FindBar inv={inv} find={find} setFind={setFind} states={states} state={state} setState={setState} shown={rows.length} total={inv.length} />
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 720 }}>
           <thead><tr><th style={th}>Drug</th><th style={th}>Take from</th><th style={th}>Warehouse</th><th style={th}></th><th style={th}>Shelf</th><th style={th}>Min</th><th style={th}>Dispatch qty</th><th style={th}></th></tr></thead>
           <tbody>
-            {inv.map((d) => {
+            {rows.map((d) => {
               const n = Number(qty[d.id] || 1);
               const take = takeFirst(d, n, 'whQty');
               const expired = d.whQty === 0 && d.batches.some((b) => b.whQty > 0);
@@ -136,20 +212,22 @@ function Dispatch({ inv, who, flash }) {
           </tbody>
         </table>
       </div>
+      {rows.length === 0 && inv.length > 0 && <Nothing />}
     </Card>
   );
 }
 
 /* ---------- Receiving (GDSP inspection) ---------- */
-function Receiving({ inv, flash }) {
+function Receiving({ inv, flash, find, setFind }) {
   const [id, setId] = useState('');
   const [qty, setQty] = useState('');
   const [batch, setBatch] = useState('');
   const [expText, setExpText] = useState('');
   const [checks, setChecks] = useState({});
-  // default to the first drug until one is picked (the catalog can load after mount)
-  const selectedId = id || inv[0]?.id || '';
-  const item = inv.find((d) => d.id === selectedId);
+  const found = inv.filter((d) => matchDrug(d, find));
+  // a chosen drug stays in the list while searching, so the choice never changes by itself
+  const choices = inv.filter((d) => d.id === id || found.includes(d));
+  const item = inv.find((d) => d.id === id);
   const expiry = parseExpiry(expText);
   const lot = batch.trim().toUpperCase();
   const known = item?.batches.find((b) => b.batch === lot);
@@ -158,12 +236,13 @@ function Receiving({ inv, flash }) {
   const ready = !!item && Number(qty) > 0 && !!lot && !!expiry;
 
   const submit = async () => {
-    if (!item || !(Number(qty) > 0)) { flash('Select a drug and enter a quantity first.', true); return; }
+    if (!item) { flash('Choose the drug first.', true); return; }
+    if (!(Number(qty) > 0)) { flash('Enter the quantity first.', true); return; }
     if (!lot) { flash('Enter the batch number printed on the pack.', true); return; }
     if (!expiry) { flash('Enter the expiry as month and year, e.g. 05/2028.', true); return; }
     let r;
     try {
-      r = await receiveStock({ id: selectedId, qty: Number(qty), batch: lot, expiry, passed: allPass });
+      r = await receiveStock({ id, qty: Number(qty), batch: lot, expiry, passed: allPass });
     } catch (e) {
       console.error('receiveStock failed', e);
       r = { ok: false, msg: `Not received — ${e.message || 'request failed'}.` };
@@ -171,17 +250,19 @@ function Receiving({ inv, flash }) {
     if (!r.ok) { flash(r.msg, true); return; }
     const line = r.new_batch ? `new line added for batch ${lot}` : `added to batch ${lot}`;
     flash(r.quarantined ? `Quarantined ${qty} × ${item.brand} (batch ${lot}) — failed GDSP inspection.` : `Received ${qty} × ${item.brand} into warehouse: ${line}, exp ${expiry}.`, r.quarantined);
-    setQty(''); setBatch(''); setExpText(''); setChecks({});
+    setId(''); setQty(''); setBatch(''); setExpText(''); setChecks({});
   };
 
   return (
     <Card>
       <CardHeader icon="clipboard-check" eyebrow="GOODS-IN · GDSP" title="Receiving inspection" />
       <GdspNote>Incoming stock is inspected on arrival. Every batch number gets its own line under the drug, with its own expiry. Stock only enters dispensable warehouse quantity when <b>all checks pass</b>; otherwise it is quarantined pending review.</GdspNote>
+      <FindBar inv={inv} find={find} setFind={setFind} shown={found.length} total={inv.length} />
       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 10, marginBottom: 8 }} className="two-col">
         <label><div style={lbl}>Drug</div>
-          <select value={selectedId} onChange={(e) => setId(e.target.value)} style={{ ...field, width: '100%', appearance: 'none' }}>
-            {inv.map((d) => <option key={d.id} value={d.id}>{d.brand} {d.strength} — {d.supplier}</option>)}
+          <select value={id} onChange={(e) => setId(e.target.value)} style={{ ...field, width: '100%' }}>
+            <option value="">Choose a drug ({found.length})</option>
+            {choices.map((d) => <option key={d.id} value={d.id}>{d.brand} {d.strength} — {d.supplier}</option>)}
           </select>
         </label>
         <label><div style={lbl}>Quantity</div><input type="number" min="1" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="e.g. 120" style={{ ...field, width: '100%' }} /></label>
@@ -219,9 +300,20 @@ function Receiving({ inv, flash }) {
 const lbl = { fontSize: 11, color: g.faint, fontWeight: 700, marginBottom: 5, letterSpacing: 0.3 };
 
 /* ---------- Expiring & Quarantine ---------- */
-function Expiring({ inv, flash }) {
+const EXPIRING_STATES = [
+  { key: 'EXPIRED', label: 'Expired', color: g.red },
+  { key: '< 1 MONTH', label: 'Under 1 month', color: g.orange },
+  { key: '< 3 MONTHS', label: 'Under 3 months', color: g.amber },
+  { key: 'quarantine', label: 'Quarantine', color: g.violet },
+];
+const inState = (b, key) => (key === 'quarantine' ? b.quarantined > 0 : expiryStatus(b.expiry) === key);
+function Expiring({ inv, flash, find, setFind }) {
+  const [state, setState] = useState('');
   const [asking, setAsking] = useState(null); // the line waiting for a second tap
   const flagged = batchLines(inv).filter((b) => expiryStatus(b.expiry) !== 'OK' || b.quarantined > 0);
+  const found = flagged.filter((b) => matchBatch(b, find));
+  const states = EXPIRING_STATES.map((f) => ({ ...f, count: found.filter((b) => inState(b, f.key)).length }));
+  const rows = state ? found.filter((b) => inState(b, state)) : found;
   const writeOff = async (b) => {
     setAsking(null);
     let r;
@@ -237,8 +329,9 @@ function Expiring({ inv, flash }) {
     <Card>
       <CardHeader icon="triangle-alert" eyebrow="GDSP · FEFO" title="Expiring & quarantine" right={<Chip color={g.amber}>{flagged.length} flagged</Chip>} />
       <GdspNote>One line per batch, earliest expiry first. <b>Expired</b> batches can&apos;t be sold and must be written off (documented disposal), which takes them out of the shelf, warehouse and quarantine numbers. Short-dated stock should be prioritised or returned.</GdspNote>
+      <FindBar inv={inv} find={find} setFind={setFind} states={states} state={state} setState={setState} shown={rows.length} total={flagged.length} unit="batches" />
       <div style={{ display: 'grid', gap: 8 }}>
-        {flagged.map((b) => {
+        {rows.map((b) => {
           const es = expiryStatus(b.expiry);
           const expired = es === 'EXPIRED';
           const units = b.quarantined + (expired ? b.shelfQty + b.whQty : 0);
@@ -271,6 +364,7 @@ function Expiring({ inv, flash }) {
           );
         })}
         {flagged.length === 0 && <div style={{ color: g.faint, fontSize: 12.5 }}>No expiring or quarantined stock.</div>}
+        {flagged.length > 0 && rows.length === 0 && <Nothing />}
       </div>
     </Card>
   );
@@ -283,6 +377,7 @@ export default function Inventory({ session }) {
   // stock can change outside this screen (e.g. a POS dispense decrements the shelf)
   useEffect(() => { refreshInventory(); }, []);
   const [tab, setTab] = useState('stock');
+  const [find, setFind] = useState(NO_FIND); // kept while moving between the tabs
   const [toast, setToast] = useState(null);
   const who = session?.name || 'Owner';
   const flash = (msg, danger = false) => setToast({ msg, danger });
@@ -299,10 +394,10 @@ export default function Inventory({ session }) {
         })}
       </div>
 
-      {tab === 'stock' && <AllStock inv={inv} />}
-      {tab === 'dispatch' && <Dispatch inv={inv} who={who} flash={flash} />}
-      {tab === 'receive' && <Receiving inv={inv} flash={flash} />}
-      {tab === 'expiring' && <Expiring inv={inv} flash={flash} />}
+      {tab === 'stock' && <AllStock inv={inv} find={find} setFind={setFind} />}
+      {tab === 'dispatch' && <Dispatch inv={inv} who={who} flash={flash} find={find} setFind={setFind} />}
+      {tab === 'receive' && <Receiving inv={inv} flash={flash} find={find} setFind={setFind} />}
+      {tab === 'expiring' && <Expiring inv={inv} flash={flash} find={find} setFind={setFind} />}
 
       {toast && (
         <div style={{ position: 'fixed', left: '50%', bottom: 24, transform: 'translateX(-50%)', zIndex: 120, padding: '12px 18px', borderRadius: 12, background: g.panelSolid, border: `1px solid ${tint(toast.danger ? g.red : g.green, 0.45)}`, color: g.text, fontSize: 13, fontWeight: 600, boxShadow: '0 18px 40px -16px rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', gap: 9, maxWidth: '90vw' }}>
