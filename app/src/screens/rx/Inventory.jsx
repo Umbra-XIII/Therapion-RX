@@ -26,17 +26,19 @@ const TABS = [
 const NO_FIND = { q: '', category: '', type: '', supplier: '' };
 const lower = (s) => (s || '').toLowerCase();
 const words = (q) => lower(q).split(/\s+/).filter(Boolean);
-const drugText = (d) => lower([d.brand, d.generic, d.strength, d.form, d.klass, categoryOf(d), d.barcode, d.shelfLoc].join(' '));
-
-function matchDrug(d, find) {
-  if (find.category && categoryOf(d) !== find.category) return false;
-  if (find.type && d.type !== find.type) return false;
-  if (find.supplier && d.supplier !== find.supplier) return false;
-  const text = `${drugText(d)} ${d.batches.map((b) => lower(b.batch)).join(' ')}`;
-  return words(find.q).every((w) => text.includes(w));
+// Letters look at the drug's name and ingredient only. A word with a digit can also be a batch number or
+// barcode (from 4 digits). The strength only narrows a search that already found the name ("panadol 500").
+function matchText(d, batches, q) {
+  const list = words(q);
+  const name = lower(`${d.brand} ${d.generic}`);
+  const code = (w) => /\d/.test(w) && ((w.length > 3 && lower(d.barcode).startsWith(w)) || batches.some((b) => lower(b.batch).startsWith(w) || lower(b.batch).split('-').some((part) => part.startsWith(w))));
+  const found = (w) => name.includes(w) || code(w);
+  return !list.length || (list.some(found) && list.every((w) => found(w) || lower(d.strength).includes(w)));
 }
+const matchLists = (d, find) => (!find.category || categoryOf(d) === find.category) && (!find.type || d.type === find.type) && (!find.supplier || d.supplier === find.supplier);
+const matchDrug = (d, find) => matchLists(d, find) && matchText(d, d.batches, find.q);
 // for a list with one line per batch: a batch number finds that batch only
-const matchBatch = (b, find) => matchDrug(b.drug, find) && words(find.q).every((w) => `${drugText(b.drug)} ${lower(b.batch)}`.includes(w));
+const matchBatch = (b, find) => matchLists(b.drug, find) && matchText(b.drug, [b], find.q);
 
 // `states` are the tab's own quick filters: [{ key, label, count, color }].
 function FindBar({ inv, find, setFind, states = [], state, setState, shown, total, unit = 'drugs' }) {
@@ -54,7 +56,7 @@ function FindBar({ inv, find, setFind, states = [], state, setState, shown, tota
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <div style={{ position: 'relative', flex: '3 1 260px' }}>
           <span style={{ position: 'absolute', left: 12, top: 10, color: g.faint }}><Icon name="search" size={15} /></span>
-          <input value={find.q} onChange={set('q')} aria-label="Search" placeholder="Search name, ingredient, batch or barcode" style={{ ...field, width: '100%', paddingLeft: 36 }} />
+          <input value={find.q} onChange={set('q')} aria-label="Search" placeholder="Search drug name, ingredient, batch or barcode" style={{ ...field, width: '100%', paddingLeft: 36 }} />
         </div>
         {pick('category', 'All categories', options(categoryOf))}
         {pick('type', 'Rx and OTC', options((d) => d.type))}
