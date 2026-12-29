@@ -18,7 +18,7 @@
   fixed times for a medicine taken when needed; and, new, the owner of a second pharmacy could read and
   change this pharmacy's staff, salaries and settings (policies on `staff` and `pharmacies`, migration
   0002). There is one pharmacy today, so nobody can use the last one yet; it must be fixed before a
-  second one is added. Lint 0, build green, export regenerated. Not uploaded yet. No live database change.
+  second one is added. Lint 0, build green, export regenerated. Uploaded the same day. No live database change.
 - **Migration 0020 applied (2026-12-29, Claude Opus 5.6):** run in the SQL Editor of "Therapion RX 2"
   after Anas accepted the rule (checksum-matched to the file): "Success". Checked on the live database:
   the functions are the same as in the tested copy and closed to direct calls, and the counts of sales (7),
