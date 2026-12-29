@@ -27,6 +27,7 @@ export function allergyHits(allergy, drug) {
 
 // Penicillins and cephalosporins can cause the same reaction (DECISIONS.md, entry 4).
 // The same rule is in allergy_crosses(), migration 0020.
+// FLAGGED FOR REVIEW: no Jordanian guideline was found, so this rule may change.
 const CROSS = [['Penicillins', 'Cephalosporins'], ['Cephalosporins', 'Penicillins']];
 export function allergyCrosses(allergy, drug) {
   const mine = groupsIn(allergy);

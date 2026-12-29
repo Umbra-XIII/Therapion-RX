@@ -4,6 +4,9 @@ Why Therapion works the way it does, for the choices that may be changed later.
 Read the entry before changing the feature. When a decision changes, keep the old entry, write the
 date it was replaced, and add a new one that links back to it.
 
+**Flagged for review:**
+- Entry 4, penicillins and cephalosporins. It follows foreign guidelines, because no Jordanian one was found.
+
 ---
 
 ## 1. Red warnings: Remove, Hold or Continue
@@ -206,7 +209,13 @@ even when nobody had asked.
 
 ## 4. Penicillins and cephalosporins: one question about the last reaction
 
-**Asked for:** 2026-12-28 by Anas Nweiran ("we follow the guidelines"). **Status:** first version, waiting for Anas to try it.
+**Asked for:** 2026-12-28 by Anas Nweiran ("we follow the guidelines"). **Status:** tried and accepted by Anas on 2026-12-29 for now. **Flagged for review.**
+**Why it is flagged:** the rule comes from American, Irish, Scottish and Dutch guidelines and British
+product information. They differ about severe reactions, and we found no Jordanian guideline. Anas
+wants the rule to follow what Jordan adopts, so it may change.
+**To clear the flag:** find out which guideline Jordan uses for this (Jordan Food and Drug Administration,
+Ministry of Health, and the Jordanian product information of each medicine), compare it with the table
+under "Why", and change or confirm the rule with Anas.
 **Where it lives:** `supabase/migrations/0020_cross_allergy.sql`, `app/src/lib/allergies.js`,
 `app/src/lib/safety.js`, `app/src/screens/rx/Allergies.jsx`
 
@@ -262,6 +271,8 @@ serious, are our own additions, on the safe side.
 
 | We see | Then consider |
 |---|---|
+| Jordan has or adopts a guideline on this | Follow it, and clear the flag. |
+| One of the guidelines above is updated | Compare it with the rule again. |
 | Most answers are "Doesn't know" | The question does not help; go back to a plain red warning. |
 | "None of these" is tapped very fast | Only the pharmacist or owner should record it. |
 | The medical AI with official sources is ready | It can use the side chains and the patient's history. |

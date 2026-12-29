@@ -48,7 +48,8 @@ reference when speccing the Marketplace/Sourcing waves.
   holds URL + anon key.
 - Repo is PRIVATE — keep it that way until launch.
 - Docs in repo root: `PROGRESS.md` (the log + RESUME pointer), `DECISIONS.md` (why features work the
-  way they do; read the entry before changing one, add an entry for each new choice), `CODE-REVIEW.md`,
+  way they do; read the entry before changing one, add an entry for each new choice), `IDEAS.md` (features
+  Anas wants later), `CODE-REVIEW.md`,
   `Therapion-Architecture-Roadmap.md`, `compliance/Therapion-DPIA.md`.
 - Root `Therapion.html` = the OLD pre-React prototype (reference only — NEVER write onto it).
   `Therapion-app.html` = the generated single-file export of the live app (regenerate it).

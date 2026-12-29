@@ -3,6 +3,7 @@
 -- ----------------------------------------------------------------------------
 -- WHY it works this way, what was rejected and when to change it:
 -- DECISIONS.md, entry 4. Read it before changing this file's rules.
+-- FLAGGED FOR REVIEW: no Jordanian guideline was found, so this rule may change.
 --
 --   1. allergy_crosses() is true for a penicillin allergy and a cephalosporin, or
 --      the other way round. The same rule is in app/src/lib/allergies.js: change
