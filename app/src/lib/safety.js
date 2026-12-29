@@ -54,7 +54,7 @@ export function analyze(patient, basket, allergies = patient?.allergies || []) {
     for (const inter of it.drug.interactions) {
       const partner = universe.find((u) => u.generic === inter.drug && u.brand !== it.drug.brand);
       if (!partner) continue;
-      const key = [it.drug.brand, inter.drug].sort().join('|');
+      const key = [it.drug.brand, partner.brand].sort().join('|');
       if (seen.has(key)) continue;
       seen.add(key);
       ddi.push({ a: it.drug.brand, b: partner.brand, sev: inter.sev, text: inter.text, home: partner.home, ids: [it.drug.id, partner.id].filter(Boolean) });

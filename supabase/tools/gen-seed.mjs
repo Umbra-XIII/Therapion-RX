@@ -50,8 +50,8 @@ const HEADER = (title, warn) =>
 let ref = HEADER('Therapion seed (reference data — safe to load)');
 
 ref += `-- The single pharmacy tenant (Jordan; EU/Frankfurt region).\n`;
-ref += `insert into public.pharmacies (id, name, region, currency) values\n`;
-ref += `  ('${PH}', 'Therapion Pharmacy', 'eu-central-1', 'JOD')\n  on conflict (id) do nothing;\n\n`;
+ref += `insert into public.pharmacies (id, name, region, currency, receipt_header) values\n`;
+ref += `  ('${PH}', 'Therapion Pharmacy', 'eu-central-1', 'JOD', 'Therapion Pharmacy')\n  on conflict (id) do nothing;\n\n`;
 
 ref += `-- Role -> module access matrix (data/perms.js -> DEFAULT_PERMS).\n`;
 ref += `insert into public.role_permissions (role, modules) values\n`;

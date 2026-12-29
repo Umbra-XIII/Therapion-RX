@@ -111,6 +111,10 @@ Leaked-password protection is Pro-only → skipped. MFA belongs to the harden st
 ## 4) Verification discipline (how "done" is earned)
 
 - `npm run build --prefix app` must pass and **eslint must stay at 0**.
+- `npm test --prefix app` must pass (243 tests, about 20 seconds, works offline). The database tests build
+  a PostgreSQL copy in memory from `supabase/migrations`; they never reach the live project. A new rule or
+  a bug fix comes with a test. Known problems are marked `it.fails` in `app/tests/`: when you fix one,
+  change it to `it`. The tests do not replace the browser check or Anas trying the feature.
 - Verify in the preview: `.claude/launch.json` has `therapion-vite` pinned to **:5180
   --strictPort** (another session may hold :5173).
 - **Authenticated screens:** the agent doesn't have the founder's password. If the preview

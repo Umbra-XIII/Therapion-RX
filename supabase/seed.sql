@@ -5,8 +5,8 @@
 set client_encoding = 'UTF8';
 
 -- The single pharmacy tenant (Jordan; EU/Frankfurt region).
-insert into public.pharmacies (id, name, region, currency) values
-  ('11111111-1111-1111-1111-111111111111', 'Therapion Pharmacy', 'eu-central-1', 'JOD')
+insert into public.pharmacies (id, name, region, currency, receipt_header) values
+  ('11111111-1111-1111-1111-111111111111', 'Therapion Pharmacy', 'eu-central-1', 'JOD', 'Therapion Pharmacy')
   on conflict (id) do nothing;
 
 -- Role -> module access matrix (data/perms.js -> DEFAULT_PERMS).

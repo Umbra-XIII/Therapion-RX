@@ -30,6 +30,7 @@ cd Therapion-RX
 npm install --prefix app
 # copy app/.env.example → app/.env and fill in the Supabase URL + publishable key
 npm run dev --prefix app      # → http://localhost:5173
+npm test --prefix app         # automated tests: no internet, no .env, never the live database
 ```
 
 Sign in with a real Supabase account linked to a `staff` row (RX) or an `academy_members`
@@ -63,6 +64,7 @@ still needs internet to log in).
 | Path | What |
 |------|------|
 | `app/` | the React app (Vite 8 + React 19) |
+| `app/tests/` | automated tests: `rules/` (app rules), `db/` (database rules on an in-memory PostgreSQL), `screens/` (real screens on that database) |
 | `supabase/` | database migrations (schema + RLS + server functions), seeds, setup guide |
 | `PROGRESS.md` | dated change log + live RESUME pointer |
 | `AGENTS.md` | rules for AI coding agents |
