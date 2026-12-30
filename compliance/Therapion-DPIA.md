@@ -6,7 +6,7 @@
 |-------|-------|
 | Version | 1.0 |
 | Date | 2026-06-19 |
-| Controller | Therapion (MedTech company) |
+| Controller | Therapion, owned by Anas Nweiran and his co-founder (no company registered yet) |
 | DPO Contact | [DPO to be appointed before production launch] |
 | Facts updated | 2026-12-23: sections 5, 6, 8, 10, 11 and 12 brought in line with the current app. The decisions and their 2026-06-19 dates are unchanged. Not yet signed. |
 
@@ -239,7 +239,7 @@ Collected directly from the patient by the pharmacist at point of sale (incl. a 
 |------|------|-----------|------|
 | Project Owner / Controller | Anas Nweiran *(confirm legal name)* | _________________ | ________ |
 | Data Protection Officer | *To be appointed before production* | — | — |
-| Controller Representative | Therapion (MedTech company) | _________________ | ________ |
+| Controller Representative | Therapion (no company registered yet) | _________________ | ________ |
 
 ---
 
